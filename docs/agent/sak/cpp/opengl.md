@@ -87,10 +87,10 @@ The padding-free payload contract lives in [`sak/meta/`](meta.md); `sak::opengl:
 Declared in `include/sak/opengl/program.hpp`.
 
 ```cpp
-template< is_shader_range t_range >
 class program;
 ```
 
+- The range constraint sits on the constructor template: `template< is_shader_range t_range > explicit program( const t_range& shaders )`. The class type stays fixed, so every consumer stores the same `program` type.
 - `is_shader_range` accepts any `std::ranges::input_range` whose `range_reference_t` converts to `const shader&`, so `shader::table | std::views::values` satisfies it directly.
 - The constructor creates a program object, attaches every shader in the range, links, and reads `GL_LINK_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_program_info_log, id( ) )`.
 - `use( )` activates the program with `glUseProgram`.
@@ -105,7 +105,7 @@ class program;
 - `shader` takes a `std::string` source and a stage.
 - `shader::split_sections` takes a `std::string_view` document.
 - `shader::compile` takes a `sections` map.
-- `program` takes a range of shaders.
+- `program` takes a range of shaders in its constructor.
 
 Any data source produces those inputs: a file, a database, a REST endpoint, or in-memory generation. `sak::fso::text_file` is one consumer-side option, which the demo uses to read the combined document and the per-figure blocks.
 
@@ -142,7 +142,7 @@ auto main( ) -> int
 	sections.at( fragment_name ) = replace_placeholders( sections.at( fragment_name ) );
 
 	const shader::table shaders = shader::compile( sections );
-	program< decltype( shaders | values ) > linked( shaders | values );
+	program linked( shaders | values );
 	linked.use( );
 
 	return	exit_success;
