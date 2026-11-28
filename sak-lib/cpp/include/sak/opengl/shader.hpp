@@ -20,23 +20,13 @@ namespace sak {
 namespace opengl {
 
 
-__using( ::std::
-	,convertible_to
-	,make_unique
-	,map
-	,regex
-	,runtime_error
-	,size_t
-	,string
-	,string_view
-	,unique_ptr
-)
-__using( ::std::ranges::, input_range, range_reference_t )
-__using( ::std::regex_constants::, ECMAScript, multiline )
 __using( ::sak::, ensure )
 __using( ::sak::meta::, is_flat, kind_of )
 __using( ::sak::ranges::, contains )
 __using( ::sak::ranges::views::, match_pair, regex_matches )
+__using( ::std::, convertible_to, make_unique, map, regex, runtime_error, size_t, string, string_view, unique_ptr )
+__using( ::std::ranges::, input_range, range_reference_t )
+__using( ::std::regex_constants::, ECMAScript, multiline )
 
 
 class shader;
@@ -177,7 +167,6 @@ private:
 	struct raii_destructor
 	{
 		~raii_destructor( ) noexcept { gl_delete_shader( m_id ); }
-
 		GLuint	m_id{ 0 };
 	};
 
