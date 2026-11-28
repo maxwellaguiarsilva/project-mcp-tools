@@ -97,7 +97,7 @@ public:
 		return	parsed_sections;
 	}
 
-	//	raii shader storage buffer owning a heap array of packed payloads; binding is a separate explicit step
+	//	raii shader storage buffer owning a heap array of packed payloads; a construction index binds it on creation
 	template< typename t_payload >
 	class storage_buffer
 	{
@@ -107,7 +107,7 @@ public:
 		//	element count and float stride prefixed to every ssbo payload so the shader iterates generically
 		struct ssbo_header { GLuint m_count; GLuint m_stride; };
 
-		storage_buffer( const size_t count )
+		storage_buffer( const size_t count, const GLuint index = GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS )
 			:m_raii( make_unique< raii_destructor >( ) )
 			,m_data( make_unique< t_payload[ ] >( count ) )
 			,m_count( count )
@@ -120,6 +120,8 @@ public:
 			gl_named_buffer_storage( id( ), m_byte_size, nullptr, GL_DYNAMIC_STORAGE_BIT );
 			const ssbo_header header{ static_cast< GLuint >( count ), sizeof( t_payload ) / sizeof( float ) };
 			gl_named_buffer_sub_data( id( ), 0, sizeof( header ), &header );
+			if( index < GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS )
+				bind( index );
 		}
 
 		auto bind( const GLuint index ) const noexcept -> void { gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, index, id( ) ); }
