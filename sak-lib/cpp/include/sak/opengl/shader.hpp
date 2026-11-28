@@ -140,7 +140,7 @@ public:
 
 
 	shader( const string& source, const type shader_type = vertex )
-		:m_raii( make_unique< raii_destructor >( ) )
+		:m_raii( make_unique< raii >( ) )
 	{
 		id( gl_create_shader( static_cast< GLenum >( shader_type ) ) );
 
@@ -160,16 +160,12 @@ public:
 private:
 	friend class program;
 
+	using	raii	=	raii_destructor< ^^gl_delete_shader >;
+
 	auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
 	auto id( const GLuint value ) noexcept -> void { m_raii->m_id = value; }
 
-	struct raii_destructor
-	{
-		~raii_destructor( ) noexcept { gl_delete_shader( m_id ); }
-		GLuint	m_id{ 0 };
-	};
-
-	unique_ptr< raii_destructor > m_raii;
+	unique_ptr< raii > m_raii;
 };
 
 

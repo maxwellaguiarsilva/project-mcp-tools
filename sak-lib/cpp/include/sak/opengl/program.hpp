@@ -21,7 +21,7 @@ class program
 public:
 	template< is_shader_range t_range >
 	explicit program( const t_range& shaders )
-		:m_raii( make_unique< raii_destructor >( ) )
+		:m_raii( make_unique< raii >( ) )
 	{
 		id( gl_create_program( ) );
 		for( const shader& current_shader : shaders )
@@ -41,16 +41,12 @@ public:
 	auto use( ) const noexcept -> void { gl_use_program( id( ) ); }
 
 private:
+	using	raii	=	raii_destructor< ^^gl_delete_program >;
+
 	auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
 	auto id( const GLuint value ) noexcept -> void { m_raii->m_id = value; }
 
-	struct raii_destructor
-	{
-		~raii_destructor( ) noexcept { gl_delete_program( m_id ); }
-		GLuint	m_id{ 0 };
-	};
-
-	unique_ptr< raii_destructor > m_raii;
+	unique_ptr< raii > m_raii;
 };
 
 
