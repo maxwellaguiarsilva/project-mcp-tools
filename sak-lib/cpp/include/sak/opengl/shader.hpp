@@ -98,7 +98,7 @@ public:
 		struct ssbo_header { GLuint m_count; GLuint m_stride; };
 
 		storage_buffer( const size_t count, const GLuint index = GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS )
-			:m_raii( make_unique< raii_destructor >( ) )
+			:m_raii( make_unique< raii >( ) )
 			,m_data( make_unique< t_payload[ ] >( count ) )
 			,m_count( count )
 			,m_payload_size( count * sizeof( t_payload ) )
@@ -122,16 +122,12 @@ public:
 		auto count( ) const noexcept -> size_t { return m_count; }
 
 	private:
-		auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
-		auto id( const GLuint value ) noexcept -> void { m_raii->m_id = value; }
+		using	raii	=	raii_destructor< ^^gl_delete_buffers >;
 
-		struct raii_destructor
-		{
-			~raii_destructor( ) noexcept { gl_delete_buffers( 1, &m_id ); }
-			GLuint	m_id{ 0 };
-		};
+		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
+		auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
 
-		unique_ptr< raii_destructor > m_raii;
+		unique_ptr< raii > m_raii;
 		unique_ptr< t_payload[ ] > m_data;
 		size_t m_count;
 		const size_t m_payload_size;
@@ -162,8 +158,8 @@ private:
 
 	using	raii	=	raii_destructor< ^^gl_delete_shader >;
 
-	auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
-	auto id( const GLuint value ) noexcept -> void { m_raii->m_id = value; }
+	auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
+	auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
 
 	unique_ptr< raii > m_raii;
 };

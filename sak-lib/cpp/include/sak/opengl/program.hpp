@@ -43,8 +43,8 @@ public:
 private:
 	using	raii	=	raii_destructor< ^^gl_delete_program >;
 
-	auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
-	auto id( const GLuint value ) noexcept -> void { m_raii->m_id = value; }
+	auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
+	auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
 
 	unique_ptr< raii > m_raii;
 };
