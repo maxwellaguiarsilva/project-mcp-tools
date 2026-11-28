@@ -47,7 +47,6 @@ private:
 	struct raii_destructor
 	{
 		~raii_destructor( ) noexcept { gl_delete_program( m_id ); }
-
 		GLuint	m_id{ 0 };
 	};
 
