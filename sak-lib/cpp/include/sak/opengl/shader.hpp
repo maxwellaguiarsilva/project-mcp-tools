@@ -97,7 +97,10 @@ public:
 		//	element count and float stride prefixed to every ssbo payload so the shader iterates generically
 		struct ssbo_header { GLuint m_count; GLuint m_stride; };
 
-		storage_buffer( const size_t count, const GLuint index = GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS )
+		//	binding index sentinel meaning the buffer is created without being bound
+		static constexpr GLuint unbound_index = GLuint( -1 );
+
+		storage_buffer( const size_t count, const GLuint index = unbound_index )
 			:m_raii( make_unique< raii >( ) )
 			,m_data( make_unique< t_payload[ ] >( count ) )
 			,m_count( count )
@@ -110,7 +113,7 @@ public:
 			gl_named_buffer_storage( id( ), m_byte_size, nullptr, GL_DYNAMIC_STORAGE_BIT );
 			const ssbo_header header{ static_cast< GLuint >( count ), sizeof( t_payload ) / sizeof( float ) };
 			gl_named_buffer_sub_data( id( ), 0, sizeof( header ), &header );
-			if( index < GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS )
+			if( index not_eq unbound_index )
 				bind( index );
 		}
 

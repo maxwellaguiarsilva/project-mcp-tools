@@ -73,7 +73,7 @@ An RAII owner of one OpenGL buffer plus one heap array of payloads.
 
 - `static_assert( is_flat< t_payload > )` constrains the payload at compile time.
 - `ssbo_header { GLuint m_count; GLuint m_stride; }` is prefixed to every payload region. `m_stride` is `sizeof( t_payload ) / sizeof( float )`, so the shader addresses elements in float units.
-- The constructor takes the element count and an optional binding index. It allocates `unique_ptr< t_payload[ ] >`, creates the buffer, reserves `sizeof( ssbo_header ) + count * sizeof( t_payload )` bytes of dynamic storage, and writes the header immediately. A binding index below `GL_MAX_SHADER_STORAGE_BUFFER_BINDINGS` binds the buffer during construction, so the default value leaves the binding unset.
+- The constructor takes the element count and an optional binding index. It allocates `unique_ptr< t_payload[ ] >`, creates the buffer, reserves `sizeof( ssbo_header ) + count * sizeof( t_payload )` bytes of dynamic storage, and writes the header immediately. The default index is `unbound_index`, the sentinel `GLuint( -1 )`, which leaves the binding unset; any other index binds the buffer during construction.
 - `operator[ ]( index )`, `data( )`, and `count( )` expose the host-side payload region. Mutating an element uploads nothing.
 - `flush( )` uploads the payload region with one `glNamedBufferSubData` at offset `sizeof( ssbo_header )`.
 - `bind( index )` performs `glBindBufferBase` on the shader storage target. The binding index is current-context state, so rebinding stays an explicit step and the class binds on its own only through the construction index.
