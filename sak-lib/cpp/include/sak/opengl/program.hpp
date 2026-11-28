@@ -16,10 +16,10 @@ namespace sak {
 namespace opengl {
 
 
-template< is_shader_range t_range >
 class program
 {
 public:
+	template< is_shader_range t_range >
 	explicit program( const t_range& shaders )
 		:m_raii( make_unique< raii_destructor >( ) )
 	{

@@ -158,7 +158,6 @@ public:
 	}
 
 private:
-	template< is_shader_range t_range >
 	friend class program;
 
 	auto id( ) const noexcept -> GLuint { return m_raii->m_id; }
