@@ -103,7 +103,7 @@ ensure( heading == direction::up, "unexpected heading" );
 
 The common naming rules apply. Additionally:
 
-- Class members prefixed with `m_`, template parameters with `t_`.
+- Private and protected data members prefixed with `m_`, public API data members carry no prefix, template parameters with `t_`.
 - Use descriptive and extensive names.
 - Forbidden names:
     - Abbreviations such as `i`, `w`, `h`.
@@ -272,10 +272,28 @@ auto size( ) const noexcept -> geometry::point override;
 C++ getters and setters never use `get_`/`set_` prefixes; use the bare noun as an overloaded pair with a `const` getter and a setter taking the new value, e.g. `pitch() const` / `pitch(float)`, `gain() const` / `gain(float)`, `scene(const loaded&)`, `bomb_mode(bool)`, `autopilot() const` / `autopilot(bool)`, `color(const byte)`; validators flag `\bget_\w+|\bset_\w+` in `.hpp`/`.cpp` as a violation, exempting `offset_*`/`sigset_t` substring matches, embedded GLSL strings, string literals, and external APIs.
 
 ```cpp
-//	correct: bare noun overloaded pair, no get_/set_ prefix
-auto autopilot( ) const noexcept -> bool { return m_autopilot; }
-auto autopilot( const bool enable ) noexcept -> void { m_autopilot = enable; }
+//	correct: public api member when visibility and rule are absent
+bool enable = true;
+
+//	correct: accessor pair when the setter carries a rule
+auto limit( ) const noexcept -> int { return m_limit; }
+auto limit( const int frames_per_second ) -> void
+{
+	ensure( between( frames_per_second, 1, 300 ), "the fps limit must be between 1 and 300!" );
+	m_limit = frames_per_second;
+}
 ```
+
+Accessors exist to introduce a visibility boundary, a rule, or an interface contract. A property whose read and write share the same visibility and carry no rule is a direct data member at that visibility.
+
+| property shape | representation |
+|---|---|
+| public API, no rule | public data member without the `m_` prefix |
+| internal, no rule | private data member with the `m_` prefix |
+| public read, restricted write | private data member plus a public getter |
+| read and write at different visibilities | private data member plus getter and setter at their required visibilities |
+| validation, normalization, derived state, side effect, synchronization, or type conversion | private data member plus the accessor that carries the rule |
+| base-class or interface contract | accessor required even when no rule applies |
 
 ## Accessor Grouping `[llm]`
 <!-- llm-rule: id=accessor_grouping, complexity=medium -->

@@ -11,7 +11,7 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 ## Directory Structure
 
 - Root headers: `sak.hpp` (aggregator), `using.hpp` (the `__using` macro families), `ensure.hpp`, `concepts.hpp`, `format.hpp`, `string.hpp`.
-- `macro/` — `class_helpers.hpp` (constructor/destructor and accessor macros); `expand64/` — generated expansion families consumed by `using.hpp`.
+- `macro/` — `class_helpers.hpp` (constructor/destructor macros); `expand64/` — generated expansion families consumed by `using.hpp`.
 - `meta/` — `meta.hpp`: compile-time virtual method, enumerator, and padding-free layout reflection.
 - `fso/` — `file.hpp`, `text_file.hpp`.
 - `math/` — `math.hpp`, `vector.hpp`, `concepts.hpp`, `error.hpp`.
