@@ -31,10 +31,7 @@ struct __to_lower_case
 	{ return ( between( code, 'A', 'Z' ) ? static_cast< char >( code + delta_case ) : code ); }
 
 	auto operator ( ) ( string text ) const -> string
-	{
-		eager_transform( text, text.begin( ), *this );
-		return	text;
-	}
+	{ return eager_transform( text, text.begin( ), *this ), text; }
 };
 inline constexpr auto to_lower_case = __to_lower_case{ };
 
@@ -45,10 +42,7 @@ struct __to_upper_case
 	{ return ( between( code, 'a', 'z' ) ? static_cast< char >( code - delta_case ) : code ); }
 
 	auto operator ( ) ( string text ) const -> string
-	{
-		eager_transform( text, text.begin( ), *this );
-		return	text;
-	}
+	{ return eager_transform( text, text.begin( ), *this ), text; }
 };
 inline constexpr auto to_upper_case = __to_upper_case{ };
 
