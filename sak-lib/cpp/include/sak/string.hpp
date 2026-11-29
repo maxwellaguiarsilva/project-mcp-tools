@@ -19,7 +19,6 @@ namespace sak {
 
 
 __using( ::sak::ranges::, eager_transform )
-__using( ::sak::math::, between )
 
 
 constexpr char delta_case	=	( 'a' - 'A' );

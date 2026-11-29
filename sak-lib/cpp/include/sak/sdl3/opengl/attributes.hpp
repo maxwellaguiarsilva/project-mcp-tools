@@ -19,7 +19,7 @@ namespace sdl3 {
 namespace opengl {
 
 
-__using( ::sak::, byte, ensure, is_castable_enum )
+__using( ::sak::, byte, is_castable_enum )
 __using( ::std::, make_unique, pair, unique_ptr )
 
 

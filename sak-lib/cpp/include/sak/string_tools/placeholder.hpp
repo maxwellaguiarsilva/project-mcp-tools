@@ -27,8 +27,6 @@ __using( ::std::
 	,string_view
 )
 __using( ::std::ranges::, all_of )
-__using( ::sak::, ensure )
-__using( ::sak::math::, between )
 //	--------------------------------------------------
 
 

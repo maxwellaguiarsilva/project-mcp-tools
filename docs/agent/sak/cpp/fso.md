@@ -107,7 +107,6 @@ auto write( const string_view new_content ) -> string;
 auto main( ) -> int
 {
 	__using( ::std::, println )
-	__using( ::sak::, ensure )
 	__using( ::sak::fso::, text_file )
 
 	text_file note( "notes/hello.txt" );

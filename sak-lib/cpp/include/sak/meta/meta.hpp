@@ -47,7 +47,6 @@ __using( ::std::meta::
 	,size_of
 	,type_of
 )
-__using( ::sak::, ensure )
 __using( ::sak::ranges::, index_of )
 //	--------------------------------------------------
 

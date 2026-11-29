@@ -16,7 +16,6 @@ namespace sak {
 namespace sdl3 {
 
 
-__using( ::sak::math::, between )
 __using( ::sak::pattern::, bitmask, dispatcher, listener_registry )
 __using( ::std::, function, initializer_list, make_unique, same_as, shared_ptr, unique_ptr )
 

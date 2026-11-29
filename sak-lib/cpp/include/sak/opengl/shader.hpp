@@ -19,7 +19,6 @@ namespace sak {
 namespace opengl {
 
 
-__using( ::sak::, ensure )
 __using( ::sak::meta::, is_flat, kind_of )
 __using( ::sak::ranges::, contains )
 __using( ::sak::ranges::views::, match_pair, regex_matches )

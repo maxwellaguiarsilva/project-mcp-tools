@@ -16,7 +16,6 @@ namespace sak {
 namespace opengl {
 
 
-
 //	fetches a complete info log by doubling the buffer until the whole log fits
 //	usage: fetch_log( glgetshaderinfolog, id ) or fetch_log( glgetprograminfolog, id )
 struct __fetch_log

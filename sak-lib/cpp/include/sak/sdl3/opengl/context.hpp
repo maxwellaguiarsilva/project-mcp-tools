@@ -19,7 +19,6 @@ namespace sdl3 {
 namespace opengl {
 
 
-__using( ::sak::, ensure )
 __using( ::std::, make_shared, make_unique, shared_ptr, unique_ptr )
 
 
