@@ -47,7 +47,7 @@ public:
 		ensure( block_index not_eq GL_INVALID_INDEX, "unknown shader storage block: " + block_name );
 
 		const GLenum property = GL_BUFFER_BINDING;
-		GLint binding = -1;
+		GLint binding = unbound_index;
 		gl_get_program_resource_iv(
 			 id( )
 			,GL_SHADER_STORAGE_BLOCK
@@ -58,8 +58,8 @@ public:
 			,nullptr
 			,&binding
 		);
-		ensure( binding >= 0, "invalid buffer binding for block: " + block_name );
-		return	static_cast< GLuint >( binding );
+		ensure( is_bound( binding ), "invalid buffer binding for block: " + block_name );
+		return	binding;
 	}
 
 private:

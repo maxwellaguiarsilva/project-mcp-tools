@@ -38,6 +38,13 @@ __using( ::std::ranges::, input_range, range_reference_t )
 __using( ::std::regex_constants::, ECMAScript, multiline )
 
 
+//	sentinel of an indexed binding point with no buffer assigned
+inline constexpr GLint unbound_index{ -1 };
+
+//	an indexed binding point holding a buffer name
+inline constexpr auto is_bound = [ ]( const GLint index ) noexcept { return index >= 0; };
+
+
 class shader;
 
 
@@ -169,6 +176,14 @@ public:
 		auto capacity( ) const noexcept -> size_t { return m_capacity; }
 		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
 
+		//	the setter binds the current gpu name so the slot holds a buffer from this call on
+		auto slot( const GLint index ) -> void
+		{
+			ensure( is_bound( index ), "the storage slot must be a valid binding index" );
+			m_slot = index;
+			gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, index, id( ) );
+		}
+
 	private:
 		using	raii	=	raii_destructor< ^^gl_delete_buffers >;
 
@@ -185,7 +200,12 @@ public:
 			,m_count( initial_count )
 		{ allocate_gpu( m_capacity ); }
 
-		auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
+		auto id( const GLuint value ) noexcept -> void
+		{
+			m_raii->m_id[ 0 ] = value;
+			if( is_bound( m_slot ) )
+				gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, m_slot, value );
+		}
 
 		auto write_header( ) const noexcept -> void
 		{
@@ -217,6 +237,7 @@ public:
 		unique_ptr< t_payload[ ] >	m_data;
 		size_t	m_capacity;
 		size_t	m_count;
+		GLint	m_slot{ unbound_index };
 	};
 
 
