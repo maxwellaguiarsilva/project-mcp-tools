@@ -4,13 +4,20 @@
 
 Provides `__using( prefix, name1, name2, ... )` — a variadic macro that expands to a series of `using prefix::name;` declarations. Supports up to 64 names per invocation. Also provides `__use_macro( macro, ... )` for invoking a macro over multiple argument groups, and `__use_macro_list( args, ... )` for invoking multiple macros over the same argument list. Reduces visual noise when importing multiple symbols from the same namespace.
 
-## `sak/default_ctc_dtc.hpp` — Constructor/Destructor Macros
+## `sak/macro/class_helpers.hpp` — Class Helper Macros
 
 Standardized macros for common copy/move constructor/destructor patterns:
 - `use_default_copy_ctc`, `use_default_move_ctc`, `use_default_copy_move_ctc`
 - `use_non_default_copy_ctc`, `use_non_default_move_ctc`, `use_non_default_copy_move_ctc`
 - `delete_copy_ctc`, `delete_move_ctc`, `delete_copy_move_ctc`
 - `use_default_dtc`, `use_non_default_dtc`
+
+Property accessor macros typed from `decltype( m_<name> )`, so each one goes after the member declaration:
+- `__getter( name )` — `const noexcept` getter returning the member.
+- `__setter( name )` — `void` setter taking one value and assigning it to the member.
+- `__getter_setter( name )` — the getter and setter pair for the same property.
+
+The passing mode is chosen automatically by the member type through `sak::is_cheap_value`, `sak::getter_result`, and `sak::setter_parameter`: arithmetic, enum, and pointer types pass by value, while every other type is returned and taken by `const` reference. The setter declares `noexcept( noexcept( m_<name> = value ) )`, so a trivial assignment stays `noexcept` and a potentially-throwing one is not marked.
 
 ## `sak/ensure.hpp` — Runtime Assertion
 
@@ -28,4 +35,4 @@ Niebloid `sak::ensure( expression, message )` that throws `std::runtime_error` w
 
 ## `sak/sak.hpp` — Main Header
 
-Aggregates `default_ctc_dtc.hpp`, `ensure.hpp`, `concepts.hpp`. Defines `sak::byte` as `uint8_t`.
+Aggregates `macro/class_helpers.hpp`, `ensure.hpp`, `concepts.hpp`. Defines `sak::byte` as `uint8_t`.

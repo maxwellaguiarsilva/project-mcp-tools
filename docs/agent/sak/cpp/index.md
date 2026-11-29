@@ -10,8 +10,8 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 
 ## Directory Structure
 
-- Root headers: `sak.hpp` (aggregator), `using.hpp` (the `__using` macro families), `ensure.hpp`, `concepts.hpp`, `default_ctc_dtc.hpp`, `format.hpp`, `string.hpp`.
-- `expand64/` — generated expansion families consumed by `using.hpp`.
+- Root headers: `sak.hpp` (aggregator), `using.hpp` (the `__using` macro families), `ensure.hpp`, `concepts.hpp`, `format.hpp`, `string.hpp`.
+- `macro/` — `class_helpers.hpp` (constructor/destructor and accessor macros); `expand64/` — generated expansion families consumed by `using.hpp`.
 - `meta/` — `meta.hpp`: compile-time virtual method, enumerator, and padding-free layout reflection.
 - `fso/` — `file.hpp`, `text_file.hpp`.
 - `math/` — `math.hpp`, `vector.hpp`, `concepts.hpp`, `error.hpp`.
@@ -26,7 +26,7 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 
 ## Modules
 
-- [Core Infrastructure](core.md) — `using`, `default_ctc_dtc`, `ensure`, `concepts`, `sak.hpp`.
+- [Core Infrastructure](core.md) — `using`, `macro/class_helpers`, `ensure`, `concepts`, `sak.hpp`.
 - [`sak/fso/`](fso.md) — file-system objects: `file` and `text_file`.
 - [`sak/meta/`](meta.md) — compile-time reflection: virtual method override model, enum name/value reflection, and padding-free layout.
 - [`sak/math/`](math.md) — arithmetic operations, math functions, math concepts, vector math.
@@ -35,4 +35,4 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 - [`sak/geometry/`](geometry.md) — geometry primitives and the `point` core class.
 - [`sak/opengl/`](opengl.md) — shader compilation, section splitting, program linking, and the flat-float shader storage buffer.
 
-- **Pending:** `format.hpp`, `string.hpp`, and `expand64/` have no dedicated document. The SDL3 coverage lives in the analysis tree at `docs/agent/analyses/sdl3/`.
+- **Pending:** `format.hpp`, `string.hpp`, and `macro/expand64/` have no dedicated document. The SDL3 coverage lives in the analysis tree at `docs/agent/analyses/sdl3/`.

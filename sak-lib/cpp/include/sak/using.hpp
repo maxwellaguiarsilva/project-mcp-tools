@@ -36,12 +36,12 @@
 //	trust that they work, the expansion is generated and verified
 
 
-#include <sak/expand64/using_namespace.hpp>
-#include <sak/expand64/using_inline.hpp>
-#include <sak/expand64/using_static.hpp>
-#include <sak/expand64/using_constexpr.hpp>
-#include <sak/expand64/using_macro_list.hpp>
-#include <sak/expand64/using_alias.hpp>
+#include <sak/macro/expand64/using_namespace.hpp>
+#include <sak/macro/expand64/using_inline.hpp>
+#include <sak/macro/expand64/using_static.hpp>
+#include <sak/macro/expand64/using_constexpr.hpp>
+#include <sak/macro/expand64/using_macro_list.hpp>
+#include <sak/macro/expand64/using_alias.hpp>
 
 
 //	strip the protective parentheses used to carry commas across macro arguments
