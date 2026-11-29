@@ -17,7 +17,7 @@ namespace sak {
 namespace sdl3 {
 
 
-__using( ::std::, make_unique, shared_ptr, string, unique_ptr )
+__using( ::std::, make_unique, shared_ptr, unique_ptr )
 __using( ::sak::, ensure )
 __using( ::sak::pattern::, bitmask, dispatcher, listener_registry )
 

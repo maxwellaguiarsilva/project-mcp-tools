@@ -20,7 +20,7 @@ namespace opengl {
 
 
 __using( ::sak::, byte, ensure, is_castable_enum )
-__using( ::std::, make_unique, pair, string, unique_ptr )
+__using( ::std::, make_unique, pair, unique_ptr )
 
 
 #define __924217115_set_value_attribute( attribute_type, value_type, error_message )	\

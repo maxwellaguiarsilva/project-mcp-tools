@@ -15,14 +15,13 @@
 #include <sak/string.hpp>
 
 
-namespace sak {
-
+inline const int exit_success = EXIT_SUCCESS;
+inline const int exit_failure = EXIT_FAILURE;
 
 __using( ::std::, runtime_error )
 
 
-inline const int exit_success = EXIT_SUCCESS;
-inline const int exit_failure = EXIT_FAILURE;
+namespace sak {
 
 
 struct __ensure

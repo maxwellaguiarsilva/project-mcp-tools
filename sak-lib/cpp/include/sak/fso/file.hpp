@@ -20,7 +20,7 @@ namespace sak {
 namespace fso {
 
 
-__using( ::std::, error_code, string )
+__using( ::std::, error_code )
 __using( ::std::chrono::, clock_cast, nanoseconds, system_clock )
 __using( ::std::filesystem::, last_write_time )
 

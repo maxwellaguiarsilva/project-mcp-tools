@@ -23,7 +23,7 @@ __using( ::sak::, ensure )
 __using( ::sak::meta::, is_flat, kind_of )
 __using( ::sak::ranges::, contains )
 __using( ::sak::ranges::views::, match_pair, regex_matches )
-__using( ::std::, convertible_to, make_unique, map, regex, runtime_error, size_t, string, string_view, unique_ptr )
+__using( ::std::, convertible_to, make_unique, map, regex, size_t, string_view, unique_ptr )
 __using( ::std::ranges::, input_range, range_reference_t )
 __using( ::std::regex_constants::, ECMAScript, multiline )
 

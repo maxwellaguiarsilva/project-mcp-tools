@@ -122,7 +122,6 @@ The consumer pipeline is: read the document, split it into sections, edit or inj
 #include <sak/meta/meta.hpp>
 #include <sak/opengl/program.hpp>
 
-__using( ::std::, string )
 __using( ::std::views::, values )
 __using( ::sak::fso::, text_file )
 __using( ::sak::meta::, name_of )
@@ -133,8 +132,6 @@ auto replace_placeholders( const string& source ) -> string;
 
 auto main( ) -> int
 {
-	__using( ::sak::, exit_success )
-
 	const text_file document( "data/shader/figures.glsl" );
 	auto sections = shader::split_sections( document.content( ) );
 

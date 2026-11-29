@@ -61,7 +61,7 @@ The `__using` macro accepts up to 64 parameters. With four or fewer symbols they
 
 ```cpp
 //	correct: four or fewer symbols inline
-__using( ::sak::, exit_success, exit_failure, ensure )
+__using( ::sak::, ensure )
 __using( ::sak::math::, between )
 
 //	correct: more than four symbols, one per line, leading comma
@@ -214,15 +214,13 @@ auto renderer::color( const byte color ) noexcept -> void { m_color = color; }
 
 <!-- llm-rule: id=termination, complexity=medium -->
 
-Always exit the program by returning an exit code from the `main` function. Use `exit_success` and `exit_failure` from `sak/ensure.hpp` (brought in via `__using`) as the return values.
+Always exit the program by returning an exit code from the `main` function. Use the global `exit_success` and `exit_failure` from `sak/ensure.hpp` as the return values.
 Calling `std::exit()` (or `std::quick_exit()`, `std::abort()`) is strictly forbidden, as it bypasses the destruction of automatic (stack-allocated) objects, leading to resource leaks.
 
 ```cpp
 //	correct
 auto main( ) -> int
 {
-	__using( ::sak::, exit_success, exit_failure )
-
 	//	...
 
 	return	exit_success;

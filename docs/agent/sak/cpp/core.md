@@ -14,7 +14,7 @@ Standardized macros for common copy/move constructor/destructor patterns:
 
 ## `sak/ensure.hpp` — Runtime Assertion
 
-Niebloid `sak::ensure( expression, message )` that throws `std::runtime_error` with the given message when the expression is false. Also exports `sak::exit_success` / `sak::exit_failure`.
+Niebloid `sak::ensure( expression, message )` that throws `std::runtime_error` with the given message when the expression is false. Also defines the global constants `exit_success` / `exit_failure`.
 
 ## `sak/concepts.hpp` — Core Concepts
 
