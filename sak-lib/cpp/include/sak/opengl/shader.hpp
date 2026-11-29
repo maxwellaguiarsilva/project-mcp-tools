@@ -20,9 +20,20 @@ namespace opengl {
 
 
 __using( ::sak::meta::, is_flat, kind_of )
+__using( ::sak::math::, max )
 __using( ::sak::ranges::, contains )
 __using( ::sak::ranges::views::, match_pair, regex_matches )
-__using( ::std::, convertible_to, make_unique, map, regex, size_t, string_view, unique_ptr )
+__using( ::std::
+	,convertible_to
+	,copy_n
+	,make_unique
+	,map
+	,regex
+	,size_t
+	,string_view
+	,swap
+	,unique_ptr
+)
 __using( ::std::ranges::, input_range, range_reference_t )
 __using( ::std::regex_constants::, ECMAScript, multiline )
 
@@ -85,7 +96,7 @@ public:
 		return	parsed_sections;
 	}
 
-	//	raii shader storage buffer owning a heap array of packed payloads; a construction index binds it on creation
+	//	raii shader storage buffer owning a heap array of packed payloads and an immutable gpu buffer that grows by doubling capacity
 	template< typename t_payload >
 	class storage_buffer
 	{
@@ -95,44 +106,117 @@ public:
 		//	element count and float stride prefixed to every ssbo payload so the shader iterates generically
 		struct ssbo_header { GLuint m_count; GLuint m_stride; };
 
-		//	binding index sentinel meaning the buffer is created without being bound
-		static constexpr GLuint unbound_index = GLuint( -1 );
+		static constexpr size_t default_capacity = 16uz;
 
-		storage_buffer( const size_t count, const GLuint index = unbound_index )
-			:m_raii( make_unique< raii >( ) )
-			,m_data( make_unique< t_payload[ ] >( count ) )
-			,m_count( count )
-			,m_payload_size( count * sizeof( t_payload ) )
-			,m_byte_size( sizeof( ssbo_header ) + m_payload_size )
+		explicit storage_buffer(
+			 const size_t initial_count = 0uz
+			,const size_t initial_capacity = default_capacity
+		)
+			:storage_buffer(
+				 resolved_tag{ }
+				,initial_count
+				,max( initial_count, max( initial_capacity, 1uz ) )
+			)
+		{ }
+
+		auto reserve( const size_t required_capacity ) -> void
 		{
-			GLuint buffer_id = 0;
-			gl_create_buffers( 1, &buffer_id );
-			id( buffer_id );
-			gl_named_buffer_storage( id( ), m_byte_size, nullptr, GL_DYNAMIC_STORAGE_BIT );
-			const ssbo_header header{ static_cast< GLuint >( count ), sizeof( t_payload ) / sizeof( float ) };
-			gl_named_buffer_sub_data( id( ), 0, sizeof( header ), &header );
-			if( index not_eq unbound_index )
-				bind( index );
+			if( required_capacity <= m_capacity )
+				return;
+
+			size_t new_capacity = m_capacity;
+			while( new_capacity < required_capacity )
+				new_capacity *= 2uz;
+
+			auto next_data = make_unique< t_payload[ ] >( new_capacity );
+			if( m_count > 0uz )
+				copy_n( m_data.get( ), m_count, next_data.get( ) );
+
+			allocate_gpu( new_capacity );
+			m_data = ::std::move( next_data );
+			m_capacity = new_capacity;
 		}
 
-		auto bind( const GLuint index ) const noexcept -> void { gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, index, id( ) ); }
-		auto flush( ) const noexcept -> void { gl_named_buffer_sub_data( id( ), sizeof( ssbo_header ), m_payload_size, m_data.get( ) ); }
+		auto push_back( const t_payload& item ) -> void
+		{
+			reserve( m_count + 1uz );
+			m_data[ m_count ] = item;
+			++m_count;
+		}
 
-		auto operator[ ]( const size_t index ) noexcept -> t_payload& { return m_data[ index ]; }
+		auto clear( ) noexcept -> void { m_count = 0uz; }
+
+		auto flush( ) const noexcept -> void
+		{
+			write_header( );
+			if( m_count > 0uz )
+				gl_named_buffer_sub_data(
+					 id( )
+					,sizeof( ssbo_header )
+					,m_count * sizeof( t_payload )
+					,m_data.get( )
+				);
+		}
+
+		auto operator[ ]( const size_t index ) -> t_payload&
+		{
+			ensure( index < m_count, "storage buffer index out of range" );
+			return	m_data[ index ];
+		}
+
 		auto data( ) const noexcept -> t_payload* { return m_data.get( ); }
 		auto count( ) const noexcept -> size_t { return m_count; }
+		auto capacity( ) const noexcept -> size_t { return m_capacity; }
+		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
 
 	private:
 		using	raii	=	raii_destructor< ^^gl_delete_buffers >;
 
-		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
+		struct resolved_tag { };
+
+		storage_buffer(
+			 resolved_tag
+			,const size_t initial_count
+			,const size_t resolved_capacity
+		)
+			:m_raii( make_unique< raii >( ) )
+			,m_data( make_unique< t_payload[ ] >( resolved_capacity ) )
+			,m_capacity( resolved_capacity )
+			,m_count( initial_count )
+		{ allocate_gpu( m_capacity ); }
+
 		auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
 
-		unique_ptr< raii > m_raii;
-		unique_ptr< t_payload[ ] > m_data;
-		size_t m_count;
-		const size_t m_payload_size;
-		const size_t m_byte_size;
+		auto write_header( ) const noexcept -> void
+		{
+			const ssbo_header header{
+				 static_cast< GLuint >( m_count )
+				,sizeof( t_payload ) / sizeof( float )
+			};
+			gl_named_buffer_sub_data( id( ), 0, sizeof( header ), &header );
+		}
+
+		auto allocate_gpu( const size_t buffer_capacity ) -> void
+		{
+			auto next_raii = make_unique< raii >( );
+			swap( m_raii, next_raii );
+
+			GLuint buffer_id = 0;
+			gl_create_buffers( 1, &buffer_id );
+			id( buffer_id );
+			gl_named_buffer_storage(
+				 id( )
+				,sizeof( ssbo_header ) + buffer_capacity * sizeof( t_payload )
+				,nullptr
+				,GL_DYNAMIC_STORAGE_BIT
+			);
+			write_header( );
+		}
+
+		unique_ptr< raii >	m_raii;
+		unique_ptr< t_payload[ ] >	m_data;
+		size_t	m_capacity;
+		size_t	m_count;
 	};
 
 
@@ -148,10 +232,7 @@ public:
 		int success = 0;
 		gl_get_shader_iv( id( ), GL_COMPILE_STATUS, &success );
 		if( not success )
-		{
-			const string info_log = fetch_log( gl_get_shader_info_log, id( ) );
-			throw	runtime_error( info_log );
-		}
+			throw	runtime_error( fetch_log( gl_get_shader_info_log, id( ) ) );
 	}
 
 private:

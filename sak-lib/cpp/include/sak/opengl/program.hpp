@@ -32,13 +32,35 @@ public:
 		int success = 0;
 		gl_get_program_iv( id( ), GL_LINK_STATUS, &success );
 		if( not success )
-		{
-			const string info_log = fetch_log( gl_get_program_info_log, id( ) );
-			throw	runtime_error( info_log );
-		}
+			throw	runtime_error( fetch_log( gl_get_program_info_log, id( ) ) );
 	}
 
 	auto use( ) const noexcept -> void { gl_use_program( id( ) ); }
+
+	auto storage_binding( const string& block_name ) const -> GLuint
+	{
+		const GLuint block_index = gl_get_program_resource_index(
+			 id( )
+			,GL_SHADER_STORAGE_BLOCK
+			,block_name.c_str( )
+		);
+		ensure( block_index not_eq GL_INVALID_INDEX, "unknown shader storage block: " + block_name );
+
+		const GLenum property = GL_BUFFER_BINDING;
+		GLint binding = -1;
+		gl_get_program_resource_iv(
+			 id( )
+			,GL_SHADER_STORAGE_BLOCK
+			,block_index
+			,1
+			,&property
+			,1
+			,nullptr
+			,&binding
+		);
+		ensure( binding >= 0, "invalid buffer binding for block: " + block_name );
+		return	static_cast< GLuint >( binding );
+	}
 
 private:
 	using	raii	=	raii_destructor< ^^gl_delete_program >;
