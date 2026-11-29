@@ -11,7 +11,6 @@
 
 #include <sak/math/vector.hpp>
 #include <sak/pattern/tupled.hpp>
-#include <utility>
 
 
 namespace sak {

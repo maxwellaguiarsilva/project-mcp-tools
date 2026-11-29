@@ -10,7 +10,6 @@
 
 
 #include <array>
-#include <algorithm>
 #include <sak/sak.hpp>
 
 

@@ -9,7 +9,6 @@
 #define header_guard_119678595
 
 
-#include <sak/math/math.hpp>
 #include <sak/pattern/cast.hpp>
 #include <initializer_list>
 

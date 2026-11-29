@@ -21,7 +21,6 @@ namespace sak {
 __using( ::std::
 	,format_args
 	,make_format_args
-	,string
 	,string_view
 	,vformat
 )

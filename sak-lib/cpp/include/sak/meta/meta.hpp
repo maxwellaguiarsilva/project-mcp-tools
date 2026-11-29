@@ -12,7 +12,6 @@
 #include <sak/sak.hpp>
 #include <bitset>
 #include <meta>
-#include <string_view>
 #include <vector>
 #include <sak/ranges/index_of.hpp>
 
@@ -29,7 +28,6 @@ __using( ::std::
 	,is_enum_v
 	,is_trivially_copyable_v
 	,ptrdiff_t
-	,string
 	,string_view
 	,vector
 )

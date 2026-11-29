@@ -12,7 +12,6 @@
 #include <sak/fso/file.hpp>
 #include <fstream>
 #include <ios>
-#include <string_view>
 
 
 namespace sak {
@@ -24,7 +23,6 @@ __using( ::std::
 	,istreambuf_iterator
 	,ofstream
 	,streamsize
-	,string
 	,string_view
 )
 __using( ::std::filesystem::, create_directories )

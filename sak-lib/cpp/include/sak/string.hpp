@@ -10,13 +10,14 @@
 
 
 #include <sak/math/math.hpp>
-#include <sak/string_tools/placeholder.hpp>
+
+
+__using( ::std::, string )
 
 
 namespace sak {
 
 
-__using( ::std::, string )
 __using( ::sak::ranges::, eager_transform )
 __using( ::sak::math::, between )
 

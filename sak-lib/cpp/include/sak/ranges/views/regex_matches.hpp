@@ -10,9 +10,7 @@
 
 
 #include <regex>
-#include <utility>
 #include <vector>
-#include <sak/ranges/transform.hpp>
 #include <sak/sak.hpp>
 
 
@@ -24,7 +22,6 @@ __using( ::std::
 	,pair
 	,regex
 	,regex_iterator
-	,string
 	,vector
 )
 __using( ::std::ranges::

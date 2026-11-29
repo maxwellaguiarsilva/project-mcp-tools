@@ -13,7 +13,6 @@
 #include <sak/ranges/count_to.hpp>
 #include <array>
 #include <atomic>
-#include <exception>
 #include <expected>
 #include <mutex>
 

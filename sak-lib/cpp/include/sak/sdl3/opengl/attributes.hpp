@@ -10,7 +10,6 @@
 
 
 #include <sak/sak.hpp>
-#include <utility>
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_opengl.h>
 

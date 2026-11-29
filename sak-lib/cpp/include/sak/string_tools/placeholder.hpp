@@ -24,7 +24,6 @@ __using( ::std::
 	,map
 	,pair
 	,size_t
-	,string
 	,string_view
 )
 __using( ::std::ranges::, all_of )

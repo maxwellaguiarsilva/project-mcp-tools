@@ -9,7 +9,6 @@
 #define header_guard_781083963
 
 
-#include <sak/math/math.hpp>
 #include <sak/ranges/to.hpp>
 #include <vector>
 
