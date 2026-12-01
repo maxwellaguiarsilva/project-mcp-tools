@@ -415,8 +415,4 @@ Cast only when the language cannot resolve the type implicitly. Redundant casts 
 ensure( 1 + 1 == 2, "math is broken" );
 ```
 
-## Implementation workflow
-
-Every implementation must run the mandatory validator/fixer subagent loop: one validator subagent checks the change against [all.md](all.md) and [cpp.md](cpp.md), then one fixer subagent applies the reported feedback including refactor, alternating between the two until the validator reports satisfaction, then run git quick upload after the implementation is validated.
-
 

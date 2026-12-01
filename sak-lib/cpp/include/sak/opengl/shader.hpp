@@ -45,6 +45,14 @@ inline constexpr GLint unbound_index{ -1 };
 inline constexpr auto is_bound = [ ]( const GLint index ) noexcept { return index >= 0; };
 
 
+//	the payload-independent interface of a buffer that can be bound to a storage slot
+struct bindable
+{
+	virtual ~bindable( ) = default;
+	virtual auto bind( const GLint index ) -> void = 0;
+};
+
+
 class shader;
 
 
@@ -105,7 +113,7 @@ public:
 
 	//	raii shader storage buffer owning a heap array of packed payloads and an immutable gpu buffer that grows by doubling capacity
 	template< typename t_payload >
-	class storage_buffer
+	class storage_buffer : public bindable
 	{
 	public:
 		static_assert( is_flat< t_payload >, "the ssbo payload must be a tightly packed flat structure" );
@@ -177,7 +185,7 @@ public:
 		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
 
 		//	the setter binds the current gpu name so the slot holds a buffer from this call on
-		auto slot( const GLint index ) -> void
+		auto bind( const GLint index ) -> void override
 		{
 			ensure( is_bound( index ), "the storage slot must be a valid binding index" );
 			m_slot = index;
@@ -204,7 +212,7 @@ public:
 		{
 			m_raii->m_id[ 0 ] = value;
 			if( is_bound( m_slot ) )
-				gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, m_slot, value );
+				bind( m_slot );
 		}
 
 		auto write_header( ) const noexcept -> void
