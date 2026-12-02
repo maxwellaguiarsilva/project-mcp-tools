@@ -10,7 +10,6 @@
 
 
 #include <sak/sak.hpp>
-#include <meta>
 #include <sak/opengl/glad/gl.h>
 
 

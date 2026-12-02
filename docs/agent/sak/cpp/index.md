@@ -10,13 +10,13 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 
 ## Directory Structure
 
-- Root headers: `sak.hpp` (aggregator), `using.hpp` (the `__using` macro families), `ensure.hpp`, `concepts.hpp`, `format.hpp`, `string.hpp`.
+- Root headers: `sak.hpp` (aggregator), `using.hpp` (the `__using` macro families), `ensure.hpp`, `concepts.hpp`, `format.hpp`, `string.hpp`, `enum.hpp`.
 - `macro/` — `class_helpers.hpp` (constructor/destructor macros); `expand64/` — generated expansion families consumed by `using.hpp`.
 - `meta/` — `meta.hpp`: compile-time virtual method, enumerator, and padding-free layout reflection.
 - `fso/` — `file.hpp`, `text_file.hpp`.
-- `math/` — `math.hpp`, `vector.hpp`, `concepts.hpp`, `error.hpp`.
-- `pattern/` — `dispatcher.hpp`, `tupled.hpp`, `value_or.hpp`, `parse.hpp`, `bitmask.hpp`, `cast.hpp`, `enum.hpp`.
-- `ranges/` — `to.hpp`, `operators.hpp`, `concepts.hpp`, `contains.hpp`, `count_to.hpp`, `fold_left_first.hpp`, `index_of.hpp`, `transform.hpp`, `chunk.hpp`.
+- `math/` — `math.hpp`, `vector.hpp`, `concepts.hpp`, `error.hpp`, `range_operators.hpp`.
+- `pattern/` — `dispatcher.hpp`, `tupled.hpp`, `value_or.hpp`, `parse.hpp`, `bitmask.hpp`, `cast.hpp`.
+- `ranges/` — `to.hpp`, `concepts.hpp`, `contains.hpp`, `count_to.hpp`, `fold_left_first.hpp`, `index_of.hpp`, `transform.hpp`, `chunk.hpp`.
 - `ranges/views/` — `enumerate.hpp`, `cartesian_product.hpp`, `reversed.hpp`, `rotated.hpp`, `regex_matches.hpp`.
 - `geometry/` — `point.hpp`, `geometry.hpp`, `line_view.hpp`, `concepts.hpp`.
 - `opengl/` — `opengl.hpp`, `shader.hpp`, `program.hpp`, `vertex_array.hpp`, `fetch_log.hpp`, `glad/`.

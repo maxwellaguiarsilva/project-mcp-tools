@@ -9,8 +9,7 @@
 #define header_guard_352612026
 
 
-#include <sak/math/vector.hpp>
-#include <sak/pattern/tupled.hpp>
+#include <sak/pattern/pattern.hpp>
 
 
 namespace sak {

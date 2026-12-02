@@ -5,7 +5,6 @@ This document contains coding style rules that apply to all languages in this pr
 ---
 
 ## Naming `[llm]`
-<!-- llm-rule: id=naming, complexity=low -->
 
 Use `snake_case` for all identifiers: variables, functions, methods, classes, constants, and filenames. No PascalCase, no camelCase, no UPPER_CASE.
 Exceptions:
@@ -29,7 +28,6 @@ getFilePath( )
 ---
 
 ## Shared Prefix and Suffix `[llm]`
-<!-- llm-rule: id=shared_name_cluster, complexity=medium use-dedicated-sub-agent=true -->
 
 A term repeated as a prefix or suffix across identifiers names a concept. That concept owns the name: when the concept already has a type, the identifiers that carry the term live inside that type; when it does not, the term becomes the type. No identifier carries the term at a scope wider than the type that owns it.
 
@@ -38,7 +36,6 @@ The rule applies to every construct the language can nest.
 ---
 
 ## Comments `[llm]`
-<!-- llm-rule: id=comments, complexity=low -->
 
 All comments follow the same visual pattern: lowercase, no trailing period, one idea per line.
 
@@ -50,7 +47,6 @@ All comments follow the same visual pattern: lowercase, no trailing period, one 
 ---
 
 ## Comma Rule (Rule of 3) `[llm]`
-<!-- llm-rule: id=commas, complexity=medium -->
 
 The rule of three is a starting point for common sense, not a hard limit. The real goal is to avoid exceptionally long lines that could make editing a list in the code/text difficult.
 
@@ -76,7 +72,6 @@ data = {
 ```
 
 ## Single-use Variables `[llm]`
-<!-- llm-rule: id=single_use_vars, complexity=medium use-dedicated-sub-agent=true -->
 
 A single-use variable is justified when it **captures a value at a specific point in time** — preserving the semantic meaning of what passed through that line. It is **not** justified when it merely renames something at the call site. It is also justified when the **lifetime** of the object it holds is the effect the code depends on, meaning the variable's scope determines when that object is created or released. Inlining such a variable would change when that object is destroyed, so it is not merely a rename.
 
@@ -94,7 +89,6 @@ save( to_json( data ) )
 ```
 
 ## Language `[llm]`
-<!-- llm-rule: id=language, complexity=low -->
 
 All code, comments, and user-facing messages must be in English (US).
 

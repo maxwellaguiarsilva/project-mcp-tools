@@ -9,10 +9,6 @@
 #define header_guard_457193204
 
 
-#include <sak/ranges/operators.hpp>
-#include <sak/ranges/views/rotated.hpp>
-
-
 namespace sak {
 namespace math {
 

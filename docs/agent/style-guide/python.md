@@ -226,7 +226,6 @@ python_project_config = {
 
 ## Comprehensions and Ternaries `[llm]`
 
-<!-- llm-rule: id=comprehensions, complexity=medium -->
 
 Prefer expressive single-expression constructs over imperative blocks.
 
@@ -308,7 +307,6 @@ if not found:
 
 ## Properties Over get_/set_ Methods `[llm]`
 
-<!-- llm-rule: id=properties, complexity=medium -->
 
 Prefer `@property` getters and setters instead of `get_*` / `set_*` methods whenever an attribute is accessed or mutated directly. This keeps the public interface consistent — callers use attribute syntax both for reading and writing — and makes future refactoring (e.g., adding validation, caching, or lazy loading) transparent to consumers.
 
@@ -359,7 +357,6 @@ Exceptions: methods that perform side effects beyond simple attribute mutation (
 
 ## Dict Construction with `|` (Pipe) Operator `[llm]`
 
-<!-- llm-rule: id=dict_pipe, complexity=low -->
 
 Prefer the `|` operator (Python 3.9+) for combining dictionaries inline instead of multi-statement patterns with `.copy()` and `.update()`.
 
@@ -390,7 +387,6 @@ create_process( cmd, env = env )
 
 ## Imports `[llm]`
 
-<!-- llm-rule: id=imports, complexity=medium -->
 
 ### Location — top of file only
 
@@ -437,7 +433,6 @@ from cpp.cpp_lib.cpp_verifier import cpp_verifier
 
 ## Type Hints `[llm]`
 
-<!-- llm-rule: id=type_hints, complexity=low -->
 
 Use `type | None` instead of `Optional[type]`. Keep type hints minimal but present for public interfaces.
 
@@ -453,7 +448,6 @@ def find( name: str ) -> Optional[ str ]:
 
 ## Using `sak/common.py` Helpers `[llm]`
 
-<!-- llm-rule: id=helpers, complexity=low -->
 
 Always prefer project helpers over raw Python equivalents:
 

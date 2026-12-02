@@ -9,6 +9,7 @@
 #define header_guard_107605823
 
 
+#include <sak/geometry/concepts.hpp>
 #include <sak/geometry/point.hpp>
 
 

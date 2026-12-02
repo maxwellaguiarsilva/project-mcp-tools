@@ -9,7 +9,6 @@
 #define header_guard_631680322
 
 
-#include <sak/pattern/bitmask.hpp>
 #include <sak/sdl3/display.hpp>
 
 

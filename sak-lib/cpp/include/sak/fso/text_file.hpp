@@ -9,6 +9,7 @@
 #define header_guard_555213248
 
 
+#include <sak/ensure.hpp>
 #include <sak/fso/file.hpp>
 #include <fstream>
 #include <ios>

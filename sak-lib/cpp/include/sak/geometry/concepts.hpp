@@ -9,7 +9,7 @@
 #define header_guard_013585305
 
 
-#include <sak/math/concepts.hpp>
+#include <sak/math/math.hpp>
 
 
 namespace sak {

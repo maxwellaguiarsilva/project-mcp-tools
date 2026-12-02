@@ -9,10 +9,7 @@
 #define header_guard_015356114
 
 
-#include <sak/meta/meta.hpp>
 #include <sak/opengl/fetch_log.hpp>
-#include <sak/ranges/contains.hpp>
-#include <sak/ranges/views/regex_matches.hpp>
 
 
 namespace sak {

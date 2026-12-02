@@ -9,9 +9,10 @@
 #define header_guard_343639034
 
 
+#include <concepts>
 #include <tuple>
-#include <sak/geometry/concepts.hpp>
-#include <sak/pattern/enum.hpp>
+#include <sak/enum.hpp>
+#include <sak/using.hpp>
 
 
 namespace sak {

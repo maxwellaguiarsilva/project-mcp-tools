@@ -9,8 +9,12 @@
 #define header_guard_642017385
 
 
+#include <algorithm>
 #include <array>
-#include <sak/sak.hpp>
+#include <cstddef>
+#include <ranges>
+#include <utility>
+#include <sak/concepts.hpp>
 
 
 namespace sak::ranges {

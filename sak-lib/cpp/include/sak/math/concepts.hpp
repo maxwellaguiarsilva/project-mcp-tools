@@ -9,7 +9,7 @@
 #define header_guard_718150240
 
 
-#include <sak/ranges/concepts.hpp>
+#include <sak/ranges/ranges.hpp>
 
 
 namespace sak {

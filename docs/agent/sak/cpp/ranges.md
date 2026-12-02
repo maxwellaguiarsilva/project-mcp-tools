@@ -17,16 +17,6 @@ range | to            // -> any target deduced from the assignment context
 
 The proxy deduces its target from the left-hand side of the assignment ( `point p = expr | to;`, and future scalar targets ). Without the constraint, a class whose constructor accepts `convertible_to` scalars ( e.g. `point` ) would offer two equally-ranked user-defined conversions — the destination constructor and the proxy operator — and the assignment would be rejected as ambiguous. Constraining the operator by materializability makes `convertible_to< proxy, scalar >` false, so the destination constructor stops competing, while targets with a `__to_impl` specialization ( e.g. `point`, `array` ) still materialize.
 
-## `operators.hpp` — Element-wise Operators
-
-Element-wise operators for ranges, generated from one macro per operator family, with the behavioral intent that containers produce eager results, views produce lazy results, and strings stay standard:
-- **Binary operators**, six overloads each: container with container ( materialized through `| to`, requiring `is_same_decayed` ), container with scalar and scalar with container ( the scalar broadcast through `repeat` ), plus the three lazy view forms built on `zip_transform` that skip materialization.
-- **Binary scalar domain:** `+`, `-`, `*`, `/`, `%` accept any arithmetic scalar; `&`, `|`, `^`, `<<`, `>>` narrow the scalar operand to integral.
-- **Compound assignment:** `+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`, `^=`, `<<=`, `>>=`, two overloads each, mutating in place through `eager_transform` and returning a reference to the left operand.
-- **Comparison and logical operators:** `!=`, `==`, `<`, `<=`, `>`, `>=`, `&&`, `||` reuse the binary generator but materialize into `std::vector< bool >`, because the element result is `bool`. The logical forms do not short-circuit.
-- **Unary operators:** `-`, `+`, `~`, `not` have an eager form for containers materializing through `| to`, and a lazy form for views. `not` materializes into `std::vector< bool >`.
-- **Prefix increment and decrement:** `++` and `--` act per element; containers mutate in place, views stay lazy. Postfix forms exist only for containers, which snapshot the previous value.
-
 ## `concepts.hpp` — Range Concepts
 
 - `is_view` — alias for `std::ranges::view` on the cvref-unwrapped type

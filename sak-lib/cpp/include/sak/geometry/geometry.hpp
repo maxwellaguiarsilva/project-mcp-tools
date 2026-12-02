@@ -10,7 +10,6 @@
 
 
 #include <sak/geometry/line_view.hpp>
-#include <sak/pattern/dispatcher.hpp>
 
 
 namespace sak {
@@ -33,6 +32,7 @@ struct geometry
 	using	size		=	t_point;
 	using	position	=	t_point;
 	using	velocity	=	t_point;
+	using	rotation	=	t_point;
 	using	color		=	::sak::point< float, 4 >;
 	using	scalar		=	typename t_point::value_type;
 
@@ -52,6 +52,10 @@ struct geometry
 	static constexpr auto green		=	__axis<	color		,1	>{ };
 	static constexpr auto blue		=	__axis<	color		,2	>{ };
 	static constexpr auto alpha		=	__axis<	color		,3	>{ };
+	static constexpr auto right		=	__axis<	velocity	,0	>{ };
+	static constexpr auto up		=	__axis<	velocity	,1	>{ };
+	static constexpr auto forward	=	__axis<	velocity	,2	>{ };
+	static constexpr auto yaw		=	__axis<	rotation	,1	>{ };
 
 	static constexpr point	zero{ };
 

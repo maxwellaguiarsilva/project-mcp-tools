@@ -9,8 +9,8 @@
 #define header_guard_781083963
 
 
-#include <sak/ranges/to.hpp>
 #include <vector>
+#include <sak/math/scalar.hpp>
 
 
 namespace sak {

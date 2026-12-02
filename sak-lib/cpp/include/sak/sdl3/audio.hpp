@@ -10,7 +10,6 @@
 
 
 #include <sak/sak.hpp>
-#include <vector>
 #include <SDL3/SDL.h>
 
 

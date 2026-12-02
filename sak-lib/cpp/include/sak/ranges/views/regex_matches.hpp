@@ -10,8 +10,9 @@
 
 
 #include <regex>
-#include <vector>
-#include <sak/sak.hpp>
+#include <string>
+#include <sak/ranges/transform.hpp>
+#include <sak/using.hpp>
 
 
 namespace sak::ranges::views {
@@ -22,6 +23,7 @@ __using( ::std::
 	,pair
 	,regex
 	,regex_iterator
+	,string
 	,vector
 )
 __using( ::std::ranges::

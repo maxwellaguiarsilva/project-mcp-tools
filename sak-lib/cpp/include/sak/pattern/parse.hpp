@@ -9,8 +9,7 @@
 #define header_guard_138312140
 
 
-#include <sak/ranges/to.hpp>
-#include <sak/ranges/transform.hpp>
+#include <sak/ranges/ranges.hpp>
 #include <charconv>
 #include <string_view>
 #include <system_error>
