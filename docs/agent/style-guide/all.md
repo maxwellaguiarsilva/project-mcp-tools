@@ -88,16 +88,7 @@ save( serialized )
 save( to_json( data ) )
 ```
 
-A single-use variable is also justified when the value is passed to a macro. A macro substitutes its argument textually at every occurrence, so an operation passed directly is evaluated once per occurrence. The operation is not inlined into the macro argument; it is captured in a variable and the variable is passed.
-
-```text
-#   unjustified: the operation runs once per occurrence of the argument
-edges = edge_functions( normalize( direction ), normal )
-
-#   justified: the value is captured before the macro repeats it
-unit_direction = normalize( direction )
-edges = edge_functions( unit_direction, normal )
-```
+Keep a single-use variable when it is passed to a macro; do not inline it. A macro substitutes its argument at every occurrence, so inlining evaluates the operation once per occurrence.
 
 ## Language `[llm]`
 
