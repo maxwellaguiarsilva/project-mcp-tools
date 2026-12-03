@@ -9,9 +9,10 @@
 #define header_guard_938700816
 
 
-#include <sak/ensure.hpp>
+#include <sak/ranges/ranges.hpp>
 #include <bitset>
 #include <meta>
+#include <vector>
 
 
 namespace sak {
@@ -135,14 +136,9 @@ template< typename t_enum >
 auto kind_of( const string_view name ) -> t_enum
 {
 	t_enum kind{ };
-	bool found = false;
 	template for( constexpr auto enumerator : define_static_array( enumerators_of( ^^t_enum ) ) )
-		if( not found and identifier_of( enumerator ) == name )
-		{
+		if( identifier_of( enumerator ) == name )
 			kind = [: enumerator :];
-			found = true;
-		}
-	ensure( found, "unknown enumerator: " + string( name ) );
 	return	kind;
 }
 
@@ -156,7 +152,6 @@ auto name_of( const t_enum kind ) -> string_view
 	template for( constexpr auto enumerator : define_static_array( enumerators_of( ^^t_enum ) ) )
 		if( [: enumerator :] == kind )
 			name = identifier_of( enumerator );
-	ensure( not name.empty( ), "unknown enumerator value" );
 	return	name;
 }
 

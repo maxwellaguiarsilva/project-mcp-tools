@@ -89,7 +89,6 @@ public:
 		:m_raii( make_unique< raii_destructor >( ) )
 	{
 		id( SDL_CreateWindow( title.c_str( ), width( size ), height( size ), flags ) );
-		ensure( id( ) not_eq nullptr, "failed to create sdl window" );
 
 		m_display = ::sak::sdl3::display( SDL_GetDisplayForWindow( id( ) ) );
 

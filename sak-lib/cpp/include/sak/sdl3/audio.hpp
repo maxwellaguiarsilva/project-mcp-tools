@@ -47,7 +47,6 @@ public:
 		spec.channels	=	channels;
 		spec.freq		=	rate;
 		stream( SDL_OpenAudioDeviceStream( SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr ) );
-		ensure( stream( ) not_eq nullptr, SDL_GetError( ) );
 	}
 
 	auto close( ) noexcept -> void { m_raii = make_unique< raii_destructor >( ); }

@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <print>
+#include <sak/ensure.hpp>
 #include <sak/format.hpp>
 #include <sak/fso/fso.hpp>
 #include <sak/geometry/geometry.hpp>

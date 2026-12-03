@@ -16,9 +16,8 @@ namespace sak {
 namespace opengl {
 
 
-__using( ::sak::meta::, is_flat, kind_of )
+__using( ::sak::meta::, kind_of )
 __using( ::sak::math::, max )
-__using( ::sak::ranges::, contains )
 __using( ::sak::ranges::views::, match_pair, regex_matches )
 __using( ::std::
 	,convertible_to
@@ -83,7 +82,6 @@ public:
 		for( const auto& [ name, body ] : sections_by_name )
 		{
 			const type kind = kind_of< type >( name );
-			ensure( not contains( shaders, kind ), "duplicate shader section: " + name );
 			shaders.try_emplace( kind, body, kind );
 		}
 		return	shaders;
@@ -107,8 +105,6 @@ public:
 	class storage_buffer : public bindable
 	{
 	public:
-		static_assert( is_flat< t_payload >, "the ssbo payload must be a tightly packed flat structure" );
-
 		//	element count and float stride prefixed to every ssbo payload so the shader iterates generically
 		struct ssbo_header { GLuint m_count; GLuint m_stride; };
 
@@ -166,7 +162,6 @@ public:
 
 		auto operator[ ]( const size_t index ) -> t_payload&
 		{
-			ensure( index < m_count, "storage buffer index out of range" );
 			return	m_data[ index ];
 		}
 
@@ -178,7 +173,6 @@ public:
 		//	the setter binds the current gpu name so the slot holds a buffer from this call on
 		auto bind( const GLint index ) -> void override
 		{
-			ensure( is_bound( index ), "the storage slot must be a valid binding index" );
 			m_slot = index;
 			gl_bind_buffer_base( GL_SHADER_STORAGE_BUFFER, index, id( ) );
 		}

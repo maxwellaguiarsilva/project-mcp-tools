@@ -37,31 +37,6 @@ public:
 
 	auto use( ) const noexcept -> void { gl_use_program( id( ) ); }
 
-	auto storage_binding( const string& block_name ) const -> GLuint
-	{
-		const GLuint block_index = gl_get_program_resource_index(
-			 id( )
-			,GL_SHADER_STORAGE_BLOCK
-			,block_name.c_str( )
-		);
-		ensure( block_index not_eq GL_INVALID_INDEX, "unknown shader storage block: " + block_name );
-
-		const GLenum property = GL_BUFFER_BINDING;
-		GLint binding = unbound_index;
-		gl_get_program_resource_iv(
-			 id( )
-			,GL_SHADER_STORAGE_BLOCK
-			,block_index
-			,1
-			,&property
-			,1
-			,nullptr
-			,&binding
-		);
-		ensure( is_bound( binding ), "invalid buffer binding for block: " + block_name );
-		return	binding;
-	}
-
 private:
 	using	raii	=	raii_destructor< ^^gl_delete_program >;
 

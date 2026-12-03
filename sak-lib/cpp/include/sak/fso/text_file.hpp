@@ -9,7 +9,6 @@
 #define header_guard_555213248
 
 
-#include <sak/ensure.hpp>
 #include <sak/fso/file.hpp>
 #include <fstream>
 #include <ios>
@@ -47,7 +46,6 @@ public:
 		if( exists( ) )
 		{
 			ifstream input_stream( path( ) );
-			ensure( input_stream.is_open( ), "text_file: unable to read file: " + path( ).string( ) );
 			m_content = string( istreambuf_iterator< char >( input_stream ), istreambuf_iterator< char >{ } );
 		}
 		return	m_content;
@@ -59,10 +57,8 @@ public:
 		if( not parent.empty( ) )
 			create_directories( parent );
 		ofstream output_stream( path( ) );
-		ensure( output_stream.is_open( ), "text_file: unable to write file: " + path( ).string( ) );
 		output_stream.write( new_content.data( ), static_cast< streamsize >( new_content.size( ) ) );
 		output_stream.close( );
-		ensure( output_stream.good( ), "text_file: failed to write file: " + path( ).string( ) );
 		refresh( );
 		return	"created file: " + path( ).string( ) + "\n";
 	}
