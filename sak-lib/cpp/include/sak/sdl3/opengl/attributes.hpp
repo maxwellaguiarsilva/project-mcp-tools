@@ -23,8 +23,8 @@ __using( ::sak::, byte, is_castable_enum )
 __using( ::std::, make_unique, pair, unique_ptr )
 
 
-#define __924217115_set_value_attribute( attribute_type, value_type )	\
-auto set( const attribute_type attribute, const value_type value ) -> void { raw_set( attribute, value ); }
+#define __924217115_set_value_attribute( attribute_type, value_type, error_message )	\
+auto set( const attribute_type attribute, const value_type value ) -> void { raw_set( attribute, value, error_message ); }
 
 
 class attributes
@@ -100,18 +100,18 @@ public:
 
 	auto set( const profile attribute, const version context_version ) -> void
 	{
-		raw_set(	SDL_GL_CONTEXT_PROFILE_MASK		,static_cast< int >( attribute )	);
-		raw_set(	SDL_GL_CONTEXT_MAJOR_VERSION	,context_version.first				);
-		raw_set(	SDL_GL_CONTEXT_MINOR_VERSION	,context_version.second				);
+		raw_set(	SDL_GL_CONTEXT_PROFILE_MASK		,static_cast< int >( attribute )	,"failed to set opengl profile"			);
+		raw_set(	SDL_GL_CONTEXT_MAJOR_VERSION	,context_version.first				,"failed to set opengl major version"	);
+		raw_set(	SDL_GL_CONTEXT_MINOR_VERSION	,context_version.second				,"failed to set opengl minor version"	);
 	}
 
 	__use_macro( __924217115_set_value_attribute
-		,(	buffer_size			,int	)
-		,(	visual				,bool	)
-		,(	multisample			,int	)
-		,(	context_flag		,bool	)
-		,(	release_behavior	,int	)
-		,(	reset_notification	,int	)
+		,(	buffer_size			,int	,"failed to set opengl buffer size attribute"		)
+		,(	visual				,bool	,"failed to set opengl visual attribute"			)
+		,(	multisample			,int	,"failed to set opengl multisample attribute"		)
+		,(	context_flag		,bool	,"failed to set opengl context flag"				)
+		,(	release_behavior	,int	,"failed to set opengl context release behavior"	)
+		,(	reset_notification	,int	,"failed to set opengl context reset notification"	)
 	)
 
 private:
@@ -121,10 +121,10 @@ private:
 	};
 
 	template< typename attribute >
-	auto raw_set( const attribute gl_attribute, const int value ) -> void
+	auto raw_set( const attribute gl_attribute, const int value, const string& error_message ) -> void
 		requires is_castable_enum< attribute, SDL_GLAttr >
 	{
-		SDL_GL_SetAttribute( static_cast< SDL_GLAttr >( gl_attribute ), value );
+		ensure( SDL_GL_SetAttribute( static_cast< SDL_GLAttr >( gl_attribute ), value ), error_message );
 	}
 
 	unique_ptr< raii_destructor > m_raii;

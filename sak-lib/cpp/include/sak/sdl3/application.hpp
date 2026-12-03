@@ -42,7 +42,7 @@ public:
 		:m_raii( make_unique< raii_destructor >( ) )
 		,m_flags( flags )
 	{
-		SDL_Init( flags );
+		ensure( SDL_Init( flags ), SDL_GetError( ) );
 	}
 
 	explicit application( const initializer_list< flag > flags )

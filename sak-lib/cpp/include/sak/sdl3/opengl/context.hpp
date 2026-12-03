@@ -33,7 +33,7 @@ public:
 		:m_raii( make_unique< raii_destructor >( ) )
 	{
 		id( SDL_GL_CreateContext( application_window.id( ) ) );
-		load( &SDL_GL_GetProcAddress );
+		ensure( load( &SDL_GL_GetProcAddress ), "failed to load opengl functions" );
 
 		m_viewport_listener = make_shared< viewport_listener >( );
 		application_window.listeners( ) += m_viewport_listener;
