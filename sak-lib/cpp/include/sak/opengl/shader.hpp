@@ -92,19 +92,13 @@ public:
 	//	split a combined glsl document into its named sections
 	//	a section opens with a marker line naming it and closes with the matching marker
 	//	the marker is a line comment prefix, a tab, the section name and the -shader suffix
-	//	a repeated section is rejected
-	//	a document with no section is rejected
 	static auto split_sections( const string_view source ) -> sections
 	{
 		sections parsed_sections;
 		for( const auto& [ name, body ] : source
 			|	regex_matches( regex( "^//\\t(\\w+)-shader[\\r\\n]([\\s\\S]*?)^//\\t\\1-shader", ECMAScript | multiline ) )
 			|	match_pair )
-		{
-			ensure( not contains( parsed_sections, name ), "duplicate shader section: " + name );
 			parsed_sections.emplace( name, body );
-		}
-		ensure( not parsed_sections.empty( ), "no shader section found" );
 		return	parsed_sections;
 	}
 
