@@ -46,6 +46,7 @@ struct bindable
 {
 	virtual ~bindable( ) = default;
 	virtual auto bind( const GLint index ) -> void = 0;
+	virtual auto flush( ) const noexcept -> void = 0;
 };
 
 
@@ -148,7 +149,7 @@ public:
 
 		auto clear( ) noexcept -> void { m_count = 0uz; }
 
-		auto flush( ) const noexcept -> void
+		auto flush( ) const noexcept -> void override
 		{
 			write_header( );
 			if( m_count > 0uz )
