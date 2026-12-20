@@ -21,7 +21,6 @@ __using( ::sak::math::, max )
 __using( ::sak::ranges::views::, match_pair, regex_matches )
 __using( ::std::
 	,convertible_to
-	,copy_n
 	,make_unique
 	,map
 	,regex
@@ -29,6 +28,7 @@ __using( ::std::
 	,string_view
 	,swap
 	,unique_ptr
+	,vector
 )
 __using( ::std::ranges::, input_range, range_reference_t )
 __using( ::std::regex_constants::, ECMAScript, multiline )
@@ -124,40 +124,34 @@ public:
 
 		auto reserve( const size_t required_capacity ) -> void
 		{
-			if( required_capacity <= m_capacity )
+			if( required_capacity <= capacity( ) )
 				return;
 
-			size_t new_capacity = m_capacity;
+			size_t new_capacity = capacity( );
 			while( new_capacity < required_capacity )
 				new_capacity *= 2uz;
 
-			auto next_data = make_unique< t_payload[ ] >( new_capacity );
-			if( m_count > 0uz )
-				copy_n( m_data.get( ), m_count, next_data.get( ) );
-
-			allocate_gpu( new_capacity );
-			m_data = ::std::move( next_data );
-			m_capacity = new_capacity;
+			m_data.reserve( new_capacity );
+			allocate_gpu( m_data.capacity( ) );
 		}
 
 		auto push_back( const t_payload& item ) -> void
 		{
-			reserve( m_count + 1uz );
-			m_data[ m_count ] = item;
-			++m_count;
+			reserve( count( ) + 1uz );
+			m_data.push_back( item );
 		}
 
-		auto clear( ) noexcept -> void { m_count = 0uz; }
+		auto clear( ) noexcept -> void { m_data.clear( ); }
 
 		auto flush( ) const noexcept -> void override
 		{
 			write_header( );
-			if( m_count > 0uz )
+			if( not m_data.empty( ) )
 				gl_named_buffer_sub_data(
 					 id( )
 					,sizeof( ssbo_header )
-					,m_count * sizeof( t_payload )
-					,m_data.get( )
+					,m_data.size( ) * sizeof( t_payload )
+					,data( )
 				);
 		}
 
@@ -166,9 +160,9 @@ public:
 			return	m_data[ index ];
 		}
 
-		auto data( ) const noexcept -> t_payload* { return m_data.get( ); }
-		auto count( ) const noexcept -> size_t { return m_count; }
-		auto capacity( ) const noexcept -> size_t { return m_capacity; }
+		auto data( ) const noexcept -> t_payload* { return const_cast< t_payload* >( m_data.data( ) ); }
+		auto count( ) const noexcept -> size_t { return m_data.size( ); }
+		auto capacity( ) const noexcept -> size_t { return m_data.capacity( ); }
 		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
 
 		//	the setter binds the current gpu name so the slot holds a buffer from this call on
@@ -189,10 +183,11 @@ public:
 			,const size_t resolved_capacity
 		)
 			:m_raii( make_unique< raii >( ) )
-			,m_data( make_unique< t_payload[ ] >( resolved_capacity ) )
-			,m_capacity( resolved_capacity )
-			,m_count( initial_count )
-		{ allocate_gpu( m_capacity ); }
+			,m_data( initial_count )
+		{
+			m_data.reserve( resolved_capacity );
+			allocate_gpu( m_data.capacity( ) );
+		}
 
 		auto id( const GLuint value ) noexcept -> void
 		{
@@ -204,7 +199,7 @@ public:
 		auto write_header( ) const noexcept -> void
 		{
 			const ssbo_header header{
-				 static_cast< GLuint >( m_count )
+				 static_cast< GLuint >( m_data.size( ) )
 				,sizeof( t_payload ) / sizeof( float )
 			};
 			gl_named_buffer_sub_data( id( ), 0, sizeof( header ), &header );
@@ -228,9 +223,7 @@ public:
 		}
 
 		unique_ptr< raii >	m_raii;
-		unique_ptr< t_payload[ ] >	m_data;
-		size_t	m_capacity;
-		size_t	m_count;
+		vector< t_payload >	m_data;
 		GLint	m_slot{ unbound_index };
 	};
 
