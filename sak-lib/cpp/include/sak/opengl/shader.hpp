@@ -124,10 +124,10 @@ public:
 
 		auto reserve( const size_t required_capacity ) -> void
 		{
-			if( required_capacity <= capacity( ) )
+			if( required_capacity <= m_data.capacity( ) )
 				return;
 
-			size_t new_capacity = capacity( );
+			size_t new_capacity = m_data.capacity( );
 			while( new_capacity < required_capacity )
 				new_capacity *= 2uz;
 
@@ -137,7 +137,7 @@ public:
 
 		auto push_back( const t_payload& item ) -> void
 		{
-			reserve( count( ) + 1uz );
+			reserve( m_data.size( ) + 1uz );
 			m_data.push_back( item );
 		}
 
@@ -151,18 +151,12 @@ public:
 					 id( )
 					,sizeof( ssbo_header )
 					,m_data.size( ) * sizeof( t_payload )
-					,data( )
+					,m_data.data( )
 				);
 		}
 
-		auto operator[ ]( const size_t index ) -> t_payload&
-		{
-			return	m_data[ index ];
-		}
-
-		auto data( ) const noexcept -> t_payload* { return const_cast< t_payload* >( m_data.data( ) ); }
-		auto count( ) const noexcept -> size_t { return m_data.size( ); }
-		auto capacity( ) const noexcept -> size_t { return m_data.capacity( ); }
+		auto operator[ ]( const size_t index ) -> t_payload& { return m_data[ index ]; }
+		auto data( ) const noexcept -> const vector< t_payload >& { return m_data; }
 		auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
 
 		//	the setter binds the current gpu name so the slot holds a buffer from this call on
