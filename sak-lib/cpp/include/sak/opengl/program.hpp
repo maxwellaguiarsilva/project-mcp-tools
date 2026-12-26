@@ -16,6 +16,18 @@ namespace sak {
 namespace opengl {
 
 
+__using( ::std::, convertible_to )
+__using( ::std::ranges::, input_range, range_reference_t )
+
+
+template< typename t_range >
+concept is_shader_range = input_range< t_range > and convertible_to<
+	 range_reference_t< t_range >
+	,const shader&
+>;
+
+
+//	raii owner of one linked glsl program
 class program
 {
 public:

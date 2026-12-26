@@ -19,7 +19,7 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 - `ranges/` — `to.hpp`, `concepts.hpp`, `contains.hpp`, `count_to.hpp`, `fold_left_first.hpp`, `index_of.hpp`, `transform.hpp`, `chunk.hpp`.
 - `ranges/views/` — `enumerate.hpp`, `cartesian_product.hpp`, `reversed.hpp`, `rotated.hpp`, `regex_matches.hpp`.
 - `geometry/` — `point.hpp`, `geometry.hpp`, `line_view.hpp`, `concepts.hpp`.
-- `opengl/` — `opengl.hpp`, `shader.hpp`, `program.hpp`, `vertex_array.hpp`, `fetch_log.hpp`, `glad/`.
+- `opengl/` — `opengl.hpp`, `buffer.hpp`, `shader.hpp`, `program.hpp`, `vertex_array.hpp`, `fetch_log.hpp`, `glad/`.
 - `sdl3/` — `application.hpp`, `window.hpp`, `display.hpp`, `audio.hpp`, `opengl/`.
 
 ---
@@ -33,6 +33,6 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 - [`sak/pattern/`](pattern.md) — design patterns: dispatcher, tupled, value_or, parse, bitmask.
 - [`sak/ranges/`](ranges.md) — range utilities and views.
 - [`sak/geometry/`](geometry.md) — geometry primitives and the `point` core class.
-- [`sak/opengl/`](opengl.md) — shader compilation, section splitting, program linking, and the flat-float shader storage buffer.
+- [`sak/opengl/`](opengl.md) — generic OpenGL object wrappers: buffer, shader, program, and vertex array.
 
 - **Pending:** `format.hpp`, `string.hpp`, and `macro/expand64/` have no dedicated document. The SDL3 coverage lives in the analysis tree at `docs/agent/analyses/sdl3/`.

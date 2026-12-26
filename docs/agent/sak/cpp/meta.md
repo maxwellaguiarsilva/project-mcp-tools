@@ -133,4 +133,4 @@ The header carries no hardware or serialization concept. A contiguous byte image
 
 ## Tests
 
-No structured test exists for this folder: `find -L /home/maxwell/code/draft-point/tests -name "test_sak_meta*"` returns nothing, and `tests/` holds only the `adhoc/` tree. The header reaches execution through its consumers; `sak::opengl::shader::compile` exercises `kind_of` on `shader::type`, the demo resolves a stage name through `name_of`, and `shader::storage_buffer` asserts `is_flat` on its payload.
+No structured test exists for this folder: `find -L /home/maxwell/code/draft-point/tests -name "test_sak_meta*"` returns nothing, and `tests/` holds only the `adhoc/` tree. The header reaches execution through its consumers; `source/figures_demo.cpp` resolves shader stage names through `kind_of` on `shader::type`.

@@ -1,19 +1,40 @@
-# `sak/opengl/` — OpenGL Objects
+# `sak/opengl/` OpenGL Objects
 
-Header-only OpenGL objects for shader compilation, program linking, and GPU buffer ownership. The module depends on the GLAD function table and on the C++26 reflection facilities, and it carries no filesystem dependency: every entry point takes GLSL text or a section map, so the caller decides where the source comes from.
+Header-only OpenGL object wrappers and canonical Direct State Access operations. The module models OpenGL resources as generic objects with explicit context operations; it carries no consumer document format, payload layout or rendering pipeline.
 
-`opengl.hpp` is the module aggregator. This document covers `shader.hpp` and `program.hpp`.
+`opengl.hpp` is the module aggregator. Every object header is consumed through it from outside the domain.
 
 | Header | Subject |
 |---|---|
-| `shader.hpp` | shader type enum, section splitting, section compilation, shader storage buffer |
-| `program.hpp` | program link and activation |
+| `buffer.hpp` | generic buffer object, immutable byte storage, ranged access and indexed binding |
+| `shader.hpp` | shader stage enum and shader object compilation |
+| `program.hpp` | linked program object and shader range concept |
+| `vertex_array.hpp` | vertex array object ownership and activation |
+| `fetch_log.hpp` | complete OpenGL info log retrieval |
+| `raii_destructor.hpp` | reflected release state shared by object wrappers |
 
 ---
 
-## `shader.hpp` — Shader and Storage Buffer
+## `buffer.hpp` Buffer
 
-Declared in `include/sak/opengl/shader.hpp`. The header imports the flat-payload concept from `sak/meta/`, and defines the section helpers, the `shader` class, and the nested `storage_buffer` template.
+Declared in `include/sak/opengl/buffer.hpp`. `sak::opengl::buffer` owns one OpenGL buffer object and an immutable byte store created with `glNamedBufferStorage`.
+
+- A buffer object is a generic resource. It carries no target, binding slot, payload type, shader or program identity.
+- `buffer::flag` maps the storage flags (`dynamic_storage`, `map_read`, `map_write`, `map_persistent`, `map_coherent`, `client_storage`) and `buffer::storage_flags` composes them through `sak::pattern::bitmask`.
+- The size constructor creates a store of the requested byte count. The `span<const byte>` constructor creates the store with initial content.
+- `update( offset, span<const byte> )` performs a ranged `glNamedBufferSubData` write.
+- `read( offset, span<byte> )` performs a ranged `glGetNamedBufferSubData` read.
+- `size( )` returns the immutable byte size tracked by the wrapper.
+- `buffer::target` maps the indexed buffer binding targets (`atomic_counter`, `shader_storage`, `transform_feedback`, `uniform`).
+- `bind( target, index )` connects the buffer to an indexed binding point with `glBindBufferBase`. `bind_range( target, index, offset, size )` uses `glBindBufferRange`.
+- Binding is a context state operation requested on demand; the buffer does not store the last target or index.
+- The buffer object is owned through a private RAII destructor, exposed only through the wrapper operations.
+
+---
+
+## `shader.hpp` Shader
+
+Declared in `include/sak/opengl/shader.hpp`. `sak::opengl::shader` owns one compiled shader stage.
 
 ### `shader::type`
 
@@ -28,119 +49,66 @@ Declared in `include/sak/opengl/shader.hpp`. The header imports the flat-payload
 | `tess_evaluation` | `GL_TESS_EVALUATION_SHADER` |
 | `compute` | `GL_COMPUTE_SHADER` |
 
-### `shader::table` and `shader::sections`
-
-```cpp
-using	table		=	map< type, shader >;
-using	sections	=	map< string, string >;
-```
-
-`table` keys the compiled shaders by stage, so a `program` can consume the table through `std::views::values`. `sections` carries GLSL text keyed by section name, which is the input form of `compile` and the output form of `split_sections`.
-
-### `shader::split_sections( string_view )`
-
-Parses a combined GLSL document into its named sections.
-
-- The section name is a word, and each section is delimited by two marker lines: `//<tab><name>-shader` opens it, and the same marker closes it.
-- The body of a section is the text between the two marker lines, excluding both markers, so each section keeps its own `#version` directive.
-- The marker pair is found by a multiline regular expression that captures the name and the body, and the closing marker must repeat the opening name.
-- A repeated section is rejected with `duplicate shader section: <name>`, and a document without a section is rejected with `no shader section found`.
-- `sections` is an ordered map keyed by name, so iterating the result walks the section names in order.
-
-### `shader::compile( const sections& )`
-
-Compiles a supplied section map into a table.
-
-- Each section name is resolved through `kind_of< type >( name )` from `sak/meta/meta.hpp`, which matches it against the enumerator identifiers of `shader::type`.
-- A section whose name has no enumerator is rejected with `unknown enumerator: <name>`.
-- A section whose stage is already present in the table is rejected with `duplicate shader section: <name>`.
-- Each accepted section constructs one `shader` from its body and its stage, and the shader is stored under that stage in the returned table.
-- Compilation consumes finished section text only. Any rewriting of a section body happens between `split_sections` and `compile`.
-
-The name-to-stage reflection lives in [`sak/meta/`](meta.md); the shader module consumes `kind_of` from there and keeps no name table of its own.
-
 ### `shader` construction
 
-```cpp
-shader( const string& source, const type shader_type = vertex );
-```
+`shader( const string& source, const type shader_type )` creates a shader object, uploads the in-memory source, compiles it and reads `GL_COMPILE_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_shader_info_log, id( ) )`.
 
-The constructor creates a shader object, uploads the in-memory source, compiles it, and reads `GL_COMPILE_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_shader_info_log, id( ) )`. The shader object is owned through a private RAII destructor, and `program` is a friend of the class so it can attach the shader without exposing the handle.
-
-### `shader::storage_buffer< t_payload >`
-
-An RAII owner of one OpenGL buffer plus one heap array of payloads.
-
-- `static_assert( is_flat< t_payload > )` constrains the payload at compile time.
-- `ssbo_header { GLuint m_count; GLuint m_stride; }` is prefixed to every payload region. `m_stride` is `sizeof( t_payload ) / sizeof( float )`, so the shader addresses elements in float units.
-- The constructor takes the element count and an optional binding index. It allocates `unique_ptr< t_payload[ ] >`, creates the buffer, reserves `sizeof( ssbo_header ) + count * sizeof( t_payload )` bytes of dynamic storage, and writes the header immediately. The default index is `unbound_index`, the sentinel `GLuint( -1 )`, which leaves the binding unset; any other index binds the buffer during construction.
-- `operator[ ]( index )`, `data( )`, and `count( )` expose the host-side payload region. Mutating an element uploads nothing.
-- `flush( )` uploads the payload region with one `glNamedBufferSubData` at offset `sizeof( ssbo_header )`.
-- `bind( index )` performs `glBindBufferBase` on the shader storage target. The binding index is current-context state, so rebinding stays an explicit step and the class binds on its own only through the construction index.
-
-The padding-free payload contract lives in [`sak/meta/`](meta.md); `sak::opengl::shader::storage_buffer` only asserts `is_flat` on its payload.
+The shader object is owned through a private RAII destructor. `program` is a friend so it can attach the shader without exposing the handle. Document section markers, stage-name dispatch and map compilation belong to the consumer; the shader object consumes one source and one stage.
 
 ---
 
-## `program.hpp` — Program
+## `program.hpp` Program
 
 Declared in `include/sak/opengl/program.hpp`.
 
-```cpp
-class program;
-```
-
-- The range constraint sits on the constructor template: `template< is_shader_range t_range > explicit program( const t_range& shaders )`. The class type stays fixed, so every consumer stores the same `program` type.
-- `is_shader_range` accepts any `std::ranges::input_range` whose `range_reference_t` converts to `const shader&`, so `shader::table | std::views::values` satisfies it directly.
-- The constructor creates a program object, attaches every shader in the range, links, and reads `GL_LINK_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_program_info_log, id( ) )`.
+- `is_shader_range` accepts any `std::ranges::input_range` whose `range_reference_t` converts to `const shader&`.
+- `program( const t_range& shaders )` creates a program object, attaches every shader in the range, links and reads `GL_LINK_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_program_info_log, id( ) )`.
 - `use( )` activates the program with `glUseProgram`.
 - The program object is owned through a private RAII destructor that calls `glDeleteProgram`.
+- Linking shaders does not own or bind buffers. Buffer bindings remain context state reached through `buffer::bind` or `buffer::bind_range`.
+
+---
+
+## `vertex_array.hpp` Vertex Array
+
+Declared in `include/sak/opengl/vertex_array.hpp`. `sak::opengl::vertex_array` owns one vertex array object and exposes `bind( )`, which activates it with `glBindVertexArray`. The vertex array object is released through its RAII destructor.
 
 ---
 
 ## Source Boundary
 
-`sak/opengl` consumes GLSL text and section maps, and produces compiled objects:
+`sak/opengl` consumes GLSL text and byte spans, and produces owned OpenGL objects and context operations:
 
-- `shader` takes a `std::string` source and a stage.
-- `shader::split_sections` takes a `std::string_view` document.
-- `shader::compile` takes a `sections` map.
-- `program` takes a range of shaders in its constructor.
+- `shader` takes source text and a stage.
+- `program` takes a range of compiled shaders.
+- `buffer` takes a byte size or byte span and storage flags.
+- `buffer::update` and `buffer::read` take byte spans.
 
-Any data source produces those inputs: a file, a database, a REST endpoint, or in-memory generation. `sak::fso::text_file` is one consumer-side option, which the demo uses to read the combined document and the per-figure blocks.
+Any data source or document format produces those inputs. Consumer-specific layers such as `source/figures_demo.cpp` hold typed SSBO headers, payload growth, binding slot lists, section parsing and shader assembly above these primitives.
 
 ---
 
 ## Usage
 
-The consumer pipeline is: read the document, split it into sections, edit or inject section bodies, compile the map, and link the program. `replace_placeholders` is application-defined and stands for the consumer's own replacement of GLSL placeholders with generated text; the figures demo implements that step as `assemble_fragment`.
-
 ```cpp
-#include <ranges>
+#include <span>
+#include <sak/sak.hpp>
 #include <sak/using.hpp>
-#include <sak/fso/text_file.hpp>
-#include <sak/meta/meta.hpp>
-#include <sak/opengl/program.hpp>
+#include <sak/opengl/opengl.hpp>
 
-__using( ::std::views::, values )
-__using( ::sak::fso::, text_file )
-__using( ::sak::meta::, name_of )
-__using( ::sak::opengl::, program, shader )
-
-//	application-defined replacement of glsl placeholders with generated text
-auto replace_placeholders( const string& source ) -> string;
+__using( ::std::, byte, span, vector )
+__using( ::sak::opengl::, buffer, program, shader )
 
 auto main( ) -> int
 {
-	const text_file document( "data/shader/figures.glsl" );
-	auto sections = shader::split_sections( document.content( ) );
-
-	const string fragment_name( name_of( shader::type::fragment ) );
-	sections.at( fragment_name ) = replace_placeholders( sections.at( fragment_name ) );
-
-	const shader::table shaders = shader::compile( sections );
-	program linked( shaders | values );
+	vector< shader > shaders;
+	shaders.emplace_back( vertex_source, shader::type::vertex );
+	shaders.emplace_back( fragment_source, shader::type::fragment );
+	program linked( shaders );
 	linked.use( );
+
+	const buffer storage( sizeof( float ) * 8, buffer::flag::dynamic_storage );
+	storage.bind( buffer::target::uniform, 0 );
 
 	return	exit_success;
 }
@@ -150,4 +118,4 @@ auto main( ) -> int
 
 ## Tests
 
-The module has no structured test. It is exercised by `source/figures_demo.cpp`, which reads the combined document, splits it into sections, assembles the figure dispatch into the fragment section, compiles the section map, links the program, and binds the three storage buffers at construction at indices `0`, `1`, and `2`. The three payloads pass `is_flat` at compile time.
+The module has no structured test. It is exercised by `source/figures_demo.cpp`, which builds generic `buffer` objects through its demo-side typed storage transport, compiles shader objects, links the program and binds the buffers to indexed shader storage slots.
