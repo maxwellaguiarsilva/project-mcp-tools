@@ -9,8 +9,8 @@
 #define header_guard_509330470
 
 
-#include <sak/sdl3/application.hpp>
 #include <sak/sdl3/audio.hpp>
+#include <sak/sdl3/core.hpp>
 #include <sak/sdl3/opengl/context.hpp>
 
 

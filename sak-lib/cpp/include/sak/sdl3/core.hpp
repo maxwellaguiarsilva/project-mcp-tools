@@ -20,7 +20,7 @@ __using( ::sak::pattern::, bitmask, dispatcher, listener_registry )
 __using( ::std::, function, initializer_list, make_unique, same_as, shared_ptr, unique_ptr )
 
 
-class application
+class core
 {
 public:
 	enum class flag : SDL_InitFlags
@@ -38,21 +38,21 @@ public:
 
 	using	init_flags	=	bitmask< flag >;
 
-	explicit application( const init_flags flags = init_flags{ video } )
+	explicit core( const init_flags flags = init_flags{ video } )
 		:m_raii( make_unique< raii_destructor >( ) )
 		,m_flags( flags )
 	{
 		ensure( SDL_Init( flags ), SDL_GetError( ) );
 	}
 
-	explicit application( const initializer_list< flag > flags )
-		: application( init_flags{ flags } )
+	explicit core( const initializer_list< flag > flags )
+		: core( init_flags{ flags } )
 	{ }
 
 	template< same_as< flag >... t_flags >
 		requires ( sizeof...( t_flags ) > 0 )
-	explicit application( const t_flags... flags )
-		: application( init_flags{ flags... } )
+	explicit core( const t_flags... flags )
+		: core( init_flags{ flags... } )
 	{ }
 
 	auto flags( ) const noexcept -> const init_flags& { return m_flags; }
@@ -109,10 +109,7 @@ public:
 	auto quit( ) noexcept -> void { m_is_running = false; }
 
 private:
-	struct raii_destructor
-	{
-		~raii_destructor( ) noexcept { SDL_Quit( ); }
-	};
+	struct raii_destructor { ~raii_destructor( ) noexcept { SDL_Quit( ); } };
 
 	unique_ptr< raii_destructor >	m_raii;
 	init_flags				m_flags;

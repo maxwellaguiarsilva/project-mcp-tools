@@ -20,7 +20,7 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 - `ranges/views/` — `enumerate.hpp`, `cartesian_product.hpp`, `reversed.hpp`, `rotated.hpp`, `regex_matches.hpp`.
 - `geometry/` — `point.hpp`, `geometry.hpp`, `line_view.hpp`, `concepts.hpp`.
 - `opengl/` — `opengl.hpp`, `buffer.hpp`, `shader.hpp`, `program.hpp`, `vertex_array.hpp`, `fetch_log.hpp`, `glad/`.
-- `sdl3/` — `application.hpp`, `window.hpp`, `display.hpp`, `audio.hpp`, `opengl/`.
+- `sdl3/` — `core.hpp`, `window.hpp`, `display.hpp`, `audio.hpp`, `opengl/`.
 
 ---
 
