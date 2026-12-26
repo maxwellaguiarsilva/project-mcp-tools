@@ -11,8 +11,8 @@ Header-only OpenGL object wrappers and canonical Direct State Access operations.
 | `program.hpp` | linked program object and shader range concept |
 | `vertex_array.hpp` | vertex array object ownership and activation |
 | `fetch_log.hpp` | complete OpenGL info log retrieval |
-| `raii_destructor.hpp` | reflected release state used by `raii_glunit` |
-| `raii_glunit.hpp` | handle-body base owning one OpenGL identifier and releasing it through the reflected delete entry point |
+| `raii_destructor.hpp` | reflected release state used by `raii_gluint` |
+| `raii_gluint.hpp` | handle-body base owning one OpenGL identifier and releasing it through the reflected delete entry point |
 
 ---
 
@@ -29,7 +29,7 @@ Declared in `include/sak/opengl/buffer.hpp`. `sak::opengl::buffer` owns one Open
 - `buffer::target` maps the indexed buffer binding targets (`atomic_counter`, `shader_storage`, `transform_feedback`, `uniform`).
 - `bind( target, index )` connects the buffer to an indexed binding point with `glBindBufferBase`. `bind_range( target, index, offset, size )` uses `glBindBufferRange`.
 - Binding is a context state operation requested on demand; the buffer does not store the last target or index.
-- The buffer object is owned through `raii_glunit< ^^gl_delete_buffers >`, exposed only through the wrapper operations.
+- The buffer object is owned through `raii_gluint< ^^gl_delete_buffers >`, exposed only through the wrapper operations.
 
 ---
 
@@ -54,7 +54,7 @@ Declared in `include/sak/opengl/shader.hpp`. `sak::opengl::shader` owns one comp
 
 `shader( const string& source, const type shader_type )` creates a shader object, uploads the in-memory source, compiles it and reads `GL_COMPILE_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_shader_info_log, id( ) )`.
 
-The shader object is owned through `raii_glunit< ^^gl_delete_shader >`. `program` is a friend so it can attach the shader without exposing the handle. Document section markers, stage-name dispatch and map compilation belong to the consumer; the shader object consumes one source and one stage.
+The shader object is owned through `raii_gluint< ^^gl_delete_shader >`. `program` is a friend so it can attach the shader without exposing the handle. Document section markers, stage-name dispatch and map compilation belong to the consumer; the shader object consumes one source and one stage.
 
 ---
 
@@ -65,14 +65,14 @@ Declared in `include/sak/opengl/program.hpp`.
 - `is_shader_range` accepts any `std::ranges::input_range` whose `range_reference_t` converts to `const shader&`.
 - `program( const t_range& shaders )` creates a program object, attaches every shader in the range, links and reads `GL_LINK_STATUS`. On failure it throws `std::runtime_error` carrying the info log returned by `fetch_log( gl_get_program_info_log, id( ) )`.
 - `use( )` activates the program with `glUseProgram`.
-- The program object is owned through `raii_glunit< ^^gl_delete_program >`.
+- The program object is owned through `raii_gluint< ^^gl_delete_program >`.
 - Linking shaders does not own or bind buffers. Buffer bindings remain context state reached through `buffer::bind` or `buffer::bind_range`.
 
 ---
 
 ## `vertex_array.hpp` Vertex Array
 
-Declared in `include/sak/opengl/vertex_array.hpp`. `sak::opengl::vertex_array` inherits `raii_glunit< ^^gl_delete_vertex_arrays >`, owns one vertex array object and exposes `bind( )`, which activates it with `glBindVertexArray`.
+Declared in `include/sak/opengl/vertex_array.hpp`. `sak::opengl::vertex_array` inherits `raii_gluint< ^^gl_delete_vertex_arrays >`, owns one vertex array object and exposes `bind( )`, which activates it with `glBindVertexArray`.
 
 ---
 
