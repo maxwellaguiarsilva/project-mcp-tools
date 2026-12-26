@@ -16,15 +16,11 @@ namespace sak {
 namespace opengl {
 
 
-__using( ::std::
-	,make_unique
-	,string
-	,unique_ptr
-)
+__using( ::std::, string )
 
 
 //	raii owner of one compiled glsl shader stage
-class shader
+class shader : public raii_glunit< ^^gl_delete_shader >
 {
 public:
 	enum class type : GLenum
@@ -39,7 +35,6 @@ public:
 	using	enum	type;
 
 	shader( const string& source, const type shader_type )
-		:m_raii( make_unique< raii >( ) )
 	{
 		id( gl_create_shader( static_cast< GLenum >( shader_type ) ) );
 
@@ -55,13 +50,6 @@ public:
 
 private:
 	friend class program;
-
-	using	raii	=	raii_destructor< ^^gl_delete_shader >;
-
-	auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
-	auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
-
-	unique_ptr< raii > m_raii;
 };
 
 

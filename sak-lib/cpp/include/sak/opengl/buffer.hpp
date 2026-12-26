@@ -20,16 +20,14 @@ namespace opengl {
 __using( ::sak::pattern::, bitmask )
 __using( ::std::
 	,byte
-	,make_unique
 	,size_t
 	,span
-	,unique_ptr
 )
 
 
 //	raii owner of one opengl buffer object and its immutable byte store
 //	the buffer object is agnostic to shaders and to any target or binding slot
-class buffer
+class buffer : public raii_glunit< ^^gl_delete_buffers >
 {
 public:
 	enum class flag : GLbitfield
@@ -52,15 +50,13 @@ public:
 	};
 
 	explicit buffer( const size_t size, const storage_flags flags = storage_flags{ } )
-		:m_raii( make_unique< raii >( ) )
-		,m_size( size )
+		:m_size( size )
 	{
 		create( nullptr, flags );
 	}
 
 	explicit buffer( const span< const byte > data, const storage_flags flags = storage_flags{ } )
-		:m_raii( make_unique< raii >( ) )
-		,m_size( data.size( ) )
+		:m_size( data.size( ) )
 	{
 		create( data.data( ), flags );
 	}
@@ -80,11 +76,6 @@ public:
 	auto size( ) const noexcept -> size_t { return m_size; }
 
 private:
-	using	raii	=	raii_destructor< ^^gl_delete_buffers >;
-
-	auto id( ) const noexcept -> GLuint { return m_raii->m_id[ 0 ]; }
-	auto id( const GLuint value ) noexcept -> void { m_raii->m_id[ 0 ] = value; }
-
 	auto create( const void* data, const storage_flags flags ) -> void
 	{
 		GLuint buffer_id = 0;
@@ -93,8 +84,7 @@ private:
 		gl_named_buffer_storage( id( ), m_size, data, flags );
 	}
 
-	unique_ptr< raii >	m_raii;
-	size_t				m_size;
+	size_t	m_size;
 };
 
 

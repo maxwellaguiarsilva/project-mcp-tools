@@ -10,6 +10,7 @@
 
 
 #include <sak/opengl/raii_destructor.hpp>
+#include <sak/opengl/raii_glunit.hpp>
 #include <sak/opengl/glad/snake_case.hpp>
 #include <sak/opengl/buffer.hpp>
 #include <sak/opengl/program.hpp>
