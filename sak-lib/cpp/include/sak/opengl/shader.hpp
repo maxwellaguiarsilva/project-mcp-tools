@@ -20,7 +20,7 @@ __using( ::std::, string )
 
 
 //	raii owner of one compiled glsl shader stage
-class shader : public raii_glunit< ^^gl_delete_shader >
+class shader : public raii_gluint< ^^gl_delete_shader >
 {
 public:
 	enum class type : GLenum

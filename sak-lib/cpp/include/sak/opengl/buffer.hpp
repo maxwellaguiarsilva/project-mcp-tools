@@ -27,7 +27,7 @@ __using( ::std::
 
 //	raii owner of one opengl buffer object and its immutable byte store
 //	the buffer object is agnostic to shaders and to any target or binding slot
-class buffer : public raii_glunit< ^^gl_delete_buffers >
+class buffer : public raii_gluint< ^^gl_delete_buffers >
 {
 public:
 	enum class flag : GLbitfield

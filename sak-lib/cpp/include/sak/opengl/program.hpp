@@ -25,7 +25,7 @@ concept is_shader_range = input_range< t_range > and convertible_to< range_refer
 
 
 //	raii owner of one linked glsl program
-class program : public raii_glunit< ^^gl_delete_program >
+class program : public raii_gluint< ^^gl_delete_program >
 {
 public:
 	template< is_shader_range t_range >

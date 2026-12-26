@@ -21,12 +21,12 @@ __using( ::std::, make_unique, unique_ptr )
 
 //	handle-body base for one opengl object identifier released through a reflected delete entry point
 template< info t_release >
-class raii_glunit
+class raii_gluint
 {
 protected:
 	using	raii	=	raii_destructor< t_release >;
 
-	raii_glunit( )
+	raii_gluint( )
 		:m_raii( make_unique< raii >( ) )
 	{ }
 

@@ -16,7 +16,7 @@ namespace sak {
 namespace opengl {
 
 
-class vertex_array : public raii_glunit< ^^gl_delete_vertex_arrays >
+class vertex_array : public raii_gluint< ^^gl_delete_vertex_arrays >
 {
 public:
 	vertex_array( )
