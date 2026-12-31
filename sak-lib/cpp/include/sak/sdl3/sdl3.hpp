@@ -13,6 +13,7 @@
 #include <sak/sdl3/core.hpp>
 #include <sak/sdl3/hints.hpp>
 #include <sak/sdl3/opengl/context.hpp>
+#include <sak/sdl3/renderer.hpp>
 #include <sak/sdl3/video.hpp>
 
 

@@ -280,6 +280,23 @@ struct user_event
 };
 
 
+struct render_event
+{
+	event_type		type{ event_type::render_targets_reset };
+	uint64_t		timestamp{ 0 };
+	SDL_WindowID	window_id{ 0 };
+
+	static auto from_sdl( const SDL_RenderEvent& source ) noexcept -> render_event
+	{
+		return	{
+			 .type		=	static_cast< event_type >( source.type )
+			,.timestamp	=	source.timestamp
+			,.window_id	=	source.windowID
+		};
+	}
+};
+
+
 class events
 {
 public:

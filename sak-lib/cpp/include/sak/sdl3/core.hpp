@@ -105,6 +105,10 @@ public:
 		virtual void display_usable_bounds_changed( const display_event& ) { }
 
 		virtual void drop( const drop_event& ) { }
+
+		virtual void render_targets_reset( const render_event& ) { }
+		virtual void render_device_reset( const render_event& ) { }
+		virtual void render_device_lost( const render_event& ) { }
 	};
 
 	explicit core( const init_flags flags = init_flags{ video } )
@@ -229,8 +233,9 @@ public:
 			const bool is_window_event	=	between( event.type, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST );
 			const bool is_key_event		=	between( event.type, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP );
 			const bool is_drop_event	=	between( event.type, SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_POSITION );
+			const bool is_render_event	=	between( event.type, SDL_EVENT_RENDER_TARGETS_RESET, SDL_EVENT_RENDER_DEVICE_LOST );
 
-			if( is_window_event or is_key_event or is_drop_event )
+			if( is_window_event or is_key_event or is_drop_event or is_render_event )
 			{
 				bool handled = false;
 				if( auto* raw_window = SDL_GetWindowFromEvent( &event ) )
@@ -242,12 +247,16 @@ public:
 							window_state.dispatch( event.window );
 						else if( is_key_event )
 							window_state.dispatch( event.key );
-						else
+						else if( is_drop_event )
 							window_state.dispatch( event.drop );
+						else
+							window_state.dispatch( event.render );
 						handled = true;
 					}
 				if( not handled and is_drop_event )
 					m_dispatcher->dispatch< ^^listener::drop >( drop_event::from_sdl( event.drop ) );
+				else if( not handled and is_render_event )
+					dispatch_render( event.render );
 				continue;
 			}
 
@@ -310,6 +319,18 @@ private:
 			case	SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED:		m_dispatcher->dispatch< ^^listener::display_current_mode_changed >( payload );	break;
 			case	SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:	m_dispatcher->dispatch< ^^listener::display_content_scale_changed >( payload );	break;
 			case	SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED:	m_dispatcher->dispatch< ^^listener::display_usable_bounds_changed >( payload );	break;
+			default:	break;
+		}
+	}
+
+	auto dispatch_render( const SDL_RenderEvent& event ) -> void
+	{
+		const auto payload = render_event::from_sdl( event );
+		switch( event.type )
+		{
+			case	SDL_EVENT_RENDER_TARGETS_RESET:	m_dispatcher->dispatch< ^^listener::render_targets_reset >( payload );	break;
+			case	SDL_EVENT_RENDER_DEVICE_RESET:	m_dispatcher->dispatch< ^^listener::render_device_reset >( payload );	break;
+			case	SDL_EVENT_RENDER_DEVICE_LOST:	m_dispatcher->dispatch< ^^listener::render_device_lost >( payload );	break;
 			default:	break;
 		}
 	}

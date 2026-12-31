@@ -202,10 +202,15 @@ public:
 	static auto from_raw( SDL_Window* raw, const bool owned = false ) noexcept -> window
 	{
 		auto instance = window{ uninitialized_tag{ } };
-		instance.m_raii->m_id = raw;
-		instance.m_raii->m_owned = owned;
-		if( raw not_eq nullptr )
-			instance.m_state->m_display = ::sak::sdl3::display::for_window( raw );
+		if( owned and raw not_eq nullptr )
+			instance.bind_owned( raw );
+		else
+		{
+			instance.m_raii->m_id = raw;
+			instance.m_raii->m_owned = owned;
+			if( raw not_eq nullptr )
+				instance.m_state->m_display = ::sak::sdl3::display::for_window( raw );
+		}
 		return	instance;
 	}
 
@@ -280,6 +285,10 @@ public:
 		virtual void drop_text( const drop_event& ) { }
 		virtual void drop_position( const drop_event& ) { }
 		virtual void drop_complete( const drop_event& ) { }
+
+		virtual void render_targets_reset( const render_event& ) { }
+		virtual void render_device_reset( const render_event& ) { }
+		virtual void render_device_lost( const render_event& ) { }
 
 		virtual void key_down( const SDL_KeyboardEvent& ) { }
 		virtual void key_up( const SDL_KeyboardEvent& ) { }
@@ -362,6 +371,19 @@ public:
 				default:	break;
 			}
 		}
+
+		auto dispatch( const SDL_RenderEvent& event ) -> void
+		{
+			const auto payload = render_event::from_sdl( event );
+			switch( event.type )
+			{
+				case	SDL_EVENT_RENDER_TARGETS_RESET:	m_dispatcher.dispatch< ^^listener::render_targets_reset >( payload );	break;
+				case	SDL_EVENT_RENDER_DEVICE_RESET:	m_dispatcher.dispatch< ^^listener::render_device_reset >( payload );	break;
+				case	SDL_EVENT_RENDER_DEVICE_LOST:	m_dispatcher.dispatch< ^^listener::render_device_lost >( payload );		break;
+
+				default:	break;
+			}
+		}
 	};
 
 	auto listeners( ) noexcept -> listener::registry& { return m_state->m_dispatcher; }
@@ -369,6 +391,7 @@ public:
 	auto dispatch( const SDL_WindowEvent& event ) -> void { m_state->dispatch( event ); }
 	auto dispatch( const SDL_DropEvent& event ) -> void { m_state->dispatch( event ); }
 	auto dispatch( const SDL_KeyboardEvent& event ) -> void { m_state->dispatch( event ); }
+	auto dispatch( const SDL_RenderEvent& event ) -> void { m_state->dispatch( event ); }
 
 	auto id( ) const noexcept -> SDL_Window* { return m_raii->m_id; }
 	auto valid( ) const noexcept -> bool { return m_raii->m_id not_eq nullptr; }
