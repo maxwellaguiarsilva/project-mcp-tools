@@ -20,6 +20,12 @@ namespace sdl3 {
 __using( ::std::, optional, span, vector )
 
 
+class renderer;
+class texture;
+class window;
+struct display_event;
+
+
 class display
 {
 public:
@@ -38,28 +44,33 @@ public:
 
 	struct mode
 	{
-		SDL_DisplayID	display_id{ 0 };
-		pixel_format	format{ pixel_format::unknown };
+		using	enum	pixel_format;
+
+		pixel_format	format{ unknown };
 		geometry::size	size{ };
 		float			pixel_density{ 0.0f };
 		float			refresh_rate{ 0.0f };
 		int				refresh_rate_numerator{ 0 };
 		int				refresh_rate_denominator{ 0 };
-		SDL_DisplayMode	raw{ };
+
+	private:
+		friend class ::sak::sdl3::display;
+		friend class ::sak::sdl3::window;
 
 		static auto from_sdl( const SDL_DisplayMode& source ) noexcept -> mode
 		{
-			return	{
-				 .display_id				=	source.displayID
-				,.format					=	static_cast< pixel_format >( source.format )
-				,.size						=	{ source.w, source.h }
-				,.pixel_density				=	source.pixel_density
-				,.refresh_rate				=	source.refresh_rate
-				,.refresh_rate_numerator	=	source.refresh_rate_numerator
-				,.refresh_rate_denominator	=	source.refresh_rate_denominator
-				,.raw						=	source
-			};
+			mode result{ };
+			result.format					=	static_cast< pixel_format >( source.format );
+			result.size						=	{ source.w, source.h };
+			result.pixel_density			=	source.pixel_density;
+			result.refresh_rate				=	source.refresh_rate;
+			result.refresh_rate_numerator	=	source.refresh_rate_numerator;
+			result.refresh_rate_denominator	=	source.refresh_rate_denominator;
+			result.m_raw					=	source;
+			return	result;
 		}
+
+		SDL_DisplayMode	m_raw{ };
 	};
 
 	static constexpr const char*	hdr_enabled_key			=	SDL_PROP_DISPLAY_HDR_ENABLED_BOOLEAN;
@@ -68,10 +79,6 @@ public:
 	static constexpr const char*	windows_hmonitor_key	=	SDL_PROP_DISPLAY_WINDOWS_HMONITOR_POINTER;
 
 	display( ) noexcept : display( SDL_GetPrimaryDisplay( ) ) { }
-
-	explicit display( const SDL_DisplayID display_id ) noexcept
-		: m_id( display_id )
-	{ }
 
 	static auto primary( ) noexcept -> display { return display{ }; }
 
@@ -84,7 +91,7 @@ public:
 		vector< display > list;
 		list.reserve( count );
 		for( const auto value : span< const SDL_DisplayID >{ raw, static_cast< size_t >( count ) } )
-			list.emplace_back( value );
+			list.push_back( from_id( value ) );
 		return	list;
 	}
 
@@ -100,8 +107,7 @@ public:
 		return	display{ SDL_GetDisplayForRect( &value ) };
 	}
 
-	static auto for_window( SDL_Window* raw_window ) noexcept -> display
-	{ return display{ SDL_GetDisplayForWindow( raw_window ) }; }
+	static auto for_window( const window& target_window ) noexcept -> display;
 
 	auto id( ) const noexcept -> SDL_DisplayID { return m_id; }
 	auto valid( ) const noexcept -> bool { return m_id not_eq 0; }
@@ -187,6 +193,19 @@ public:
 			: optional< mode >{ };
 	}
 
+private:
+	friend class ::sak::sdl3::renderer;
+	friend class ::sak::sdl3::texture;
+	friend class ::sak::sdl3::window;
+	friend struct ::sak::sdl3::display_event;
+
+	explicit display( const SDL_DisplayID display_id ) noexcept
+		: m_id( display_id )
+	{ }
+
+	static auto from_id( const SDL_DisplayID display_id ) noexcept -> display
+	{ return display{ display_id }; }
+
 	static constexpr auto to_sdl_rect( const geometry::rectangle& area ) noexcept -> SDL_Rect
 	{
 		const auto extent = area.size( );
@@ -196,7 +215,6 @@ public:
 	static constexpr auto from_sdl_rect( const SDL_Rect& value ) noexcept -> geometry::rectangle
 	{ return { { value.x, value.y }, { value.x + value.w, value.y + value.h } }; }
 
-private:
 	SDL_DisplayID	m_id{ 0 };
 };
 

@@ -52,18 +52,26 @@ enum class logical_presentation_mode
 };
 
 
+class renderer;
+
+
 struct vertex
 {
-	::sak::g2f::position	position{ };
-	floating_color			color{ };
-	::sak::g2f::position	tex_coord{ };
+	using	geometry	=	::sak::g2f;
+
+	geometry::position	position{ };
+	floating_color		color{ };
+	geometry::position	tex_coord{ };
+
+private:
+	friend class ::sak::sdl3::renderer;
 
 	constexpr auto raw( ) const noexcept -> SDL_Vertex
 	{
 		return	{
-			 .position	=	{ ::sak::g2f::left( position ), ::sak::g2f::top( position ) }
+			 .position	=	{ geometry::left( position ), geometry::top( position ) }
 			,.color		=	color.raw( )
-			,.tex_coord	=	{ ::sak::g2f::left( tex_coord ), ::sak::g2f::top( tex_coord ) }
+			,.tex_coord	=	{ geometry::left( tex_coord ), geometry::top( tex_coord ) }
 		};
 	}
 };
@@ -71,10 +79,10 @@ struct vertex
 
 class texture
 {
+	friend class ::sak::sdl3::renderer;
+
 public:
-	using	geometry		=	::sak::g2i;
-	using	geometry_float	=	::sak::g2f;
-	__using_static( geometry::, width, height )
+	__using_static( g2i::, width, height )
 
 	static constexpr const char*	create_colorspace_key				=	SDL_PROP_TEXTURE_CREATE_COLORSPACE_NUMBER;
 	static constexpr const char*	create_format_key					=	SDL_PROP_TEXTURE_CREATE_FORMAT_NUMBER;
@@ -140,20 +148,20 @@ public:
 	class lock_guard final
 	{
 	public:
-		explicit lock_guard( texture& target, const optional< geometry::rectangle >& area = { } )
+		explicit lock_guard( texture& target, const optional< g2i::rectangle >& area = { } )
 			:m_raii( make_unique< raii_destructor >( ) )
 		{
 			const auto raw_area = to_optional_rect( area );
 			void* raw_pixels = nullptr;
 			ensure( SDL_LockTexture( target.id( ), raw_area ? &*raw_area : nullptr, &raw_pixels, &m_pitch ), SDL_GetError( ) );
 			m_raii->m_texture = target.id( );
-			const auto texture_size = area ? area->size( ) : geometry::size{ target.size( ) };
+			const auto texture_size = area ? area->size( ) : g2i::size{ target.size( ) };
 			m_size = texture_size;
 			m_pixels = static_cast< byte* >( raw_pixels );
 		}
 
 		auto pitch( ) const noexcept -> int { return m_pitch; }
-		auto size( ) const noexcept -> const geometry::size& { return m_size; }
+		auto size( ) const noexcept -> const g2i::size& { return m_size; }
 
 		auto pixels( ) const noexcept -> span< byte >
 		{
@@ -177,13 +185,13 @@ public:
 		unique_ptr< raii_destructor >	m_raii;
 		byte*							m_pixels{ nullptr };
 		int								m_pitch{ 0 };
-		geometry::size					m_size{ };
+		g2i::size					m_size{ };
 	};
 
 	class surface_lock_guard final
 	{
 	public:
-		explicit surface_lock_guard( texture& target, const optional< geometry::rectangle >& area = { } )
+		explicit surface_lock_guard( texture& target, const optional< g2i::rectangle >& area = { } )
 			:m_raii( make_unique< raii_destructor >( ) )
 		{
 			const auto raw_area = to_optional_rect( area );
@@ -193,7 +201,7 @@ public:
 			m_surface = locked_surface;
 		}
 
-		auto target( ) const noexcept -> surface { return surface::from_raw( m_surface, false ); }
+		auto target( ) const noexcept -> surface { return wrap_surface( m_surface ); }
 
 	private:
 		struct raii_destructor
@@ -211,55 +219,8 @@ public:
 		SDL_Surface*					m_surface{ nullptr };
 	};
 
-	texture(
-		SDL_Renderer* raw_renderer
-		,const pixel_format format
-		,const texture_access access
-		,const geometry::size& size
-	)
-		:m_raii( make_unique< raii_destructor >( ) )
-	{
-		auto* created = SDL_CreateTexture(
-			raw_renderer
-			,static_cast< SDL_PixelFormat >( format )
-			,static_cast< SDL_TextureAccess >( access )
-			,width( size )
-			,height( size )
-		);
-		ensure( created not_eq nullptr, SDL_GetError( ) );
-		m_raii->m_texture = created;
-		m_raii->m_owned = true;
-	}
-
-	texture( SDL_Renderer* raw_renderer, const surface& source )
-		:m_raii( make_unique< raii_destructor >( ) )
-	{
-		auto* created = SDL_CreateTextureFromSurface( raw_renderer, source.id( ) );
-		ensure( created not_eq nullptr, SDL_GetError( ) );
-		m_raii->m_texture = created;
-		m_raii->m_owned = true;
-	}
-
-	texture( SDL_Renderer* raw_renderer, const ::sak::sdl3::properties& creation_properties )
-		:m_raii( make_unique< raii_destructor >( ) )
-	{
-		auto* created = SDL_CreateTextureWithProperties( raw_renderer, creation_properties.id( ) );
-		ensure( created not_eq nullptr, SDL_GetError( ) );
-		m_raii->m_texture = created;
-		m_raii->m_owned = true;
-	}
-
-	static auto from_raw( SDL_Texture* raw, const bool owned = false ) noexcept -> texture
-	{
-		auto instance = texture{ uninitialized_tag{ } };
-		instance.m_raii->m_texture = raw;
-		instance.m_raii->m_owned = owned;
-		return	instance;
-	}
-
 	auto id( ) const noexcept -> SDL_Texture* { return m_raii->m_texture; }
 	auto valid( ) const noexcept -> bool { return id( ) not_eq nullptr; }
-	auto renderer_raw( ) const noexcept -> SDL_Renderer* { return SDL_GetRendererFromTexture( id( ) ); }
 
 	auto properties( ) const -> ::sak::sdl3::properties
 	{
@@ -268,7 +229,7 @@ public:
 		return	::sak::sdl3::properties::from_id( group_id, false );
 	}
 
-	auto size( ) const -> geometry_float::size
+	auto size( ) const -> g2f::size
 	{
 		float texture_width = 0.0f;
 		float texture_height = 0.0f;
@@ -342,14 +303,14 @@ public:
 	auto scale( const scale_mode mode ) -> void
 	{ ensure( SDL_SetTextureScaleMode( id( ), static_cast< SDL_ScaleMode >( mode ) ), SDL_GetError( ) ); }
 
-	auto update( const optional< geometry::rectangle >& area, const span< const byte > pixels, const int pitch ) -> void
+	auto update( const optional< g2i::rectangle >& area, const span< const byte > pixels, const int pitch ) -> void
 	{
 		const auto raw_area = to_optional_rect( area );
 		ensure( SDL_UpdateTexture( id( ), raw_area ? &*raw_area : nullptr, pixels.data( ), pitch ), SDL_GetError( ) );
 	}
 
 	auto update_yuv(
-		const optional< geometry::rectangle >& area
+		const optional< g2i::rectangle >& area
 		,const span< const byte > y_plane
 		,const int y_pitch
 		,const span< const byte > u_plane
@@ -375,7 +336,7 @@ public:
 	}
 
 	auto update_nv(
-		const optional< geometry::rectangle >& area
+		const optional< g2i::rectangle >& area
 		,const span< const byte > y_plane
 		,const int y_pitch
 		,const span< const byte > uv_plane
@@ -396,20 +357,71 @@ public:
 		);
 	}
 
-	auto lock( const optional< geometry::rectangle >& area = { } ) -> lock_guard
+	auto lock( const optional< g2i::rectangle >& area = { } ) -> lock_guard
 	{ return lock_guard{ *this, area }; }
 
-	auto lock_surface( const optional< geometry::rectangle >& area = { } ) -> surface_lock_guard
+	auto lock_surface( const optional< g2i::rectangle >& area = { } ) -> surface_lock_guard
 	{ return surface_lock_guard{ *this, area }; }
 
 private:
 	struct uninitialized_tag { };
 
+	texture(
+		SDL_Renderer* raw_renderer
+		,const pixel_format format
+		,const texture_access access
+		,const g2i::size& size
+	)
+		:m_raii( make_unique< raii_destructor >( ) )
+	{
+		auto* created = SDL_CreateTexture(
+			raw_renderer
+			,static_cast< SDL_PixelFormat >( format )
+			,static_cast< SDL_TextureAccess >( access )
+			,width( size )
+			,height( size )
+		);
+		ensure( created not_eq nullptr, SDL_GetError( ) );
+		m_raii->m_texture = created;
+		m_raii->m_owned = true;
+	}
+
+	texture( SDL_Renderer* raw_renderer, const surface& source )
+		:m_raii( make_unique< raii_destructor >( ) )
+	{
+		auto* created = SDL_CreateTextureFromSurface( raw_renderer, source.id( ) );
+		ensure( created not_eq nullptr, SDL_GetError( ) );
+		m_raii->m_texture = created;
+		m_raii->m_owned = true;
+	}
+
+	texture( SDL_Renderer* raw_renderer, const ::sak::sdl3::properties& creation_properties )
+		:m_raii( make_unique< raii_destructor >( ) )
+	{
+		auto* created = SDL_CreateTextureWithProperties( raw_renderer, creation_properties.id( ) );
+		ensure( created not_eq nullptr, SDL_GetError( ) );
+		m_raii->m_texture = created;
+		m_raii->m_owned = true;
+	}
+
+	static auto from_raw( SDL_Texture* raw, const bool owned = false ) noexcept -> texture
+	{
+		auto instance = texture{ uninitialized_tag{ } };
+		instance.m_raii->m_texture = raw;
+		instance.m_raii->m_owned = owned;
+		return	instance;
+	}
+
+	auto renderer_raw( ) const noexcept -> SDL_Renderer* { return SDL_GetRendererFromTexture( id( ) ); }
+
+	static auto wrap_surface( SDL_Surface* raw ) noexcept -> surface
+	{ return surface::from_raw( raw, false ); }
+
 	explicit texture( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )
 	{ }
 
-	static constexpr auto to_optional_rect( const optional< geometry::rectangle >& area ) noexcept -> optional< SDL_Rect >
+	static constexpr auto to_optional_rect( const optional< g2i::rectangle >& area ) noexcept -> optional< SDL_Rect >
 	{
 		return	area
 			? optional< SDL_Rect >{ display::to_sdl_rect( *area ) }

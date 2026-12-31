@@ -18,41 +18,46 @@ namespace sdl3 {
 
 
 __using( ::sak::, byte )
-__using( ::std::
-	,int64_t
-	,make_unique
-	,optional
-	,span
-	,uint32_t
-	,unique_ptr
-	,vector
-)
+__using( ::std::, int64_t, make_unique, optional, span, uint32_t, unique_ptr, vector )
 
 
 class renderer
 {
 public:
-	using	geometry		=	::sak::g2i;
-	using	geometry_float	=	::sak::g2f;
-	__using_static( geometry::, width, height )
+	__using_static( g2i::, width, height )
+	__using_static( g2f::, left, top )
+	using	enum	surface::flip_mode;
 
 	struct logical_presentation_state
 	{
-		geometry::size				size{ };
-		logical_presentation_mode	mode{ logical_presentation_mode::disabled };
+		using	enum	logical_presentation_mode;
+
+		g2i::size				size{ };
+		logical_presentation_mode	mode{ disabled };
 	};
 
 	struct texture_address_state
 	{
-		texture_address_mode	horizontal{ texture_address_mode::auto_mode };
-		texture_address_mode	vertical{ texture_address_mode::auto_mode };
+		using	enum	texture_address_mode;
+
+		texture_address_mode	horizontal{ auto_mode };
+		texture_address_mode	vertical{ auto_mode };
 	};
 
 	struct window_and_renderer;
 
 	class gpu_render_state final
 	{
+		friend class ::sak::sdl3::renderer;
+
 	public:
+		auto id( ) const noexcept -> SDL_GPURenderState* { return m_raii->m_state; }
+		auto valid( ) const noexcept -> bool { return id( ) not_eq nullptr; }
+
+		auto fragment_uniforms( const uint32_t slot_index, const span< const byte > data ) -> void
+		{ ensure( SDL_SetGPURenderStateFragmentUniforms( id( ), slot_index, data.data( ), data.size( ) ), SDL_GetError( ) ); }
+
+	private:
 		gpu_render_state( SDL_Renderer* raw_renderer, const SDL_GPURenderStateCreateInfo& create_info )
 			:m_raii( make_unique< raii_destructor >( ) )
 		{
@@ -70,13 +75,6 @@ public:
 			return	instance;
 		}
 
-		auto id( ) const noexcept -> SDL_GPURenderState* { return m_raii->m_state; }
-		auto valid( ) const noexcept -> bool { return id( ) not_eq nullptr; }
-
-		auto fragment_uniforms( const uint32_t slot_index, const span< const byte > data ) -> void
-		{ ensure( SDL_SetGPURenderStateFragmentUniforms( id( ), slot_index, data.data( ), data.size( ) ), SDL_GetError( ) ); }
-
-	private:
 		struct uninitialized_tag { };
 
 		explicit gpu_render_state( uninitialized_tag ) noexcept
@@ -165,7 +163,7 @@ public:
 		return	list;
 	}
 
-	explicit renderer( const ::sak::sdl3::window& target_window, const optional< string >& driver_name = { } )
+	explicit renderer( const window& target_window, const optional< string >& driver_name = { } )
 		:m_raii( make_unique< raii_destructor >( ) )
 	{
 		auto* created = SDL_CreateRenderer( target_window.id( ), driver_name ? driver_name->c_str( ) : nullptr );
@@ -174,7 +172,7 @@ public:
 		m_raii->m_owned = true;
 	}
 
-	explicit renderer( const ::sak::sdl3::surface& target_surface )
+	explicit renderer( const surface& target_surface )
 		:m_raii( make_unique< raii_destructor >( ) )
 	{
 		auto* created = SDL_CreateSoftwareRenderer( target_surface.id( ) );
@@ -192,7 +190,7 @@ public:
 		m_raii->m_owned = true;
 	}
 
-	static auto create_gpu( SDL_GPUDevice* device, const ::sak::sdl3::window* target_window = nullptr ) -> renderer
+	static auto create_gpu( SDL_GPUDevice* device, const window* target_window = nullptr ) -> renderer
 	{
 		auto* created = SDL_CreateGPURenderer( device, target_window not_eq nullptr ? target_window->id( ) : nullptr );
 		ensure( created not_eq nullptr, SDL_GetError( ) );
@@ -201,11 +199,11 @@ public:
 
 	static auto create_window_and_renderer(
 		const string& title
-		,const geometry::size& size
-		,const ::sak::sdl3::window::window_flags flags = { }
+		,const g2i::size& size
+		,const window::window_flags flags = { }
 	) -> window_and_renderer;
 
-	static auto from_window( const ::sak::sdl3::window& target_window ) noexcept -> optional< renderer >
+	static auto from_window( const window& target_window ) noexcept -> optional< renderer >
 	{
 		auto* raw = SDL_GetRenderer( target_window.id( ) );
 		return	raw not_eq nullptr ? optional< renderer >{ from_raw( raw, false ) } : optional< renderer >{ };
@@ -217,14 +215,6 @@ public:
 		return	raw not_eq nullptr ? optional< renderer >{ from_raw( raw, false ) } : optional< renderer >{ };
 	}
 
-	static auto from_raw( SDL_Renderer* raw, const bool owned = false ) noexcept -> renderer
-	{
-		auto instance = renderer{ uninitialized_tag{ } };
-		instance.m_raii->m_renderer = raw;
-		instance.m_raii->m_owned = owned;
-		return	instance;
-	}
-
 	auto id( ) const noexcept -> SDL_Renderer* { return m_raii->m_renderer; }
 	auto valid( ) const noexcept -> bool { return id( ) not_eq nullptr; }
 
@@ -234,10 +224,10 @@ public:
 		return	value not_eq nullptr ? string{ value } : string{ };
 	}
 
-	auto window_handle( ) const noexcept -> optional< ::sak::sdl3::window >
+	auto window_handle( ) const noexcept -> optional< window >
 	{
 		auto* raw = SDL_GetRenderWindow( id( ) );
-		return	raw not_eq nullptr ? optional< ::sak::sdl3::window >{ ::sak::sdl3::window::from_raw( raw, false ) } : optional< ::sak::sdl3::window >{ };
+		return	raw not_eq nullptr ? optional< window >{ window::from_raw( raw, false ) } : optional< window >{ };
 	}
 
 	auto gpu_device( ) const noexcept -> SDL_GPUDevice* { return SDL_GetGPURendererDevice( id( ) ); }
@@ -252,11 +242,11 @@ public:
 	auto create_texture(
 		const pixel_format format
 		,const texture_access access
-		,const geometry::size& size
+		,const g2i::size& size
 	) const -> texture
 	{ return texture{ id( ), format, access, size }; }
 
-	auto create_texture( const ::sak::sdl3::surface& source ) const -> texture
+	auto create_texture( const surface& source ) const -> texture
 	{ return texture{ id( ), source }; }
 
 	auto create_texture( const ::sak::sdl3::properties& creation_properties ) const -> texture
@@ -268,7 +258,7 @@ public:
 	auto set_gpu_render_state( const gpu_render_state* state ) -> void
 	{ ensure( SDL_SetGPURenderState( id( ), state not_eq nullptr ? state->id( ) : nullptr ), SDL_GetError( ) ); }
 
-	auto output_size( ) const -> geometry::size
+	auto output_size( ) const -> g2i::size
 	{
 		int output_width = 0;
 		int output_height = 0;
@@ -276,7 +266,7 @@ public:
 		return	{ output_width, output_height };
 	}
 
-	auto current_output_size( ) const -> geometry::size
+	auto current_output_size( ) const -> g2i::size
 	{
 		int output_width = 0;
 		int output_height = 0;
@@ -284,7 +274,7 @@ public:
 		return	{ output_width, output_height };
 	}
 
-	auto safe_area( ) const -> geometry::rectangle
+	auto safe_area( ) const -> g2i::rectangle
 	{
 		SDL_Rect value{ };
 		ensure( SDL_GetRenderSafeArea( id( ), &value ), SDL_GetError( ) );
@@ -312,43 +302,43 @@ public:
 		};
 	}
 
-	auto logical_presentation( const geometry::size& size, const logical_presentation_mode mode ) -> void
+	auto logical_presentation( const g2i::size& size, const logical_presentation_mode mode ) -> void
 	{ ensure( SDL_SetRenderLogicalPresentation( id( ), width( size ), height( size ), static_cast< SDL_RendererLogicalPresentation >( mode ) ), SDL_GetError( ) ); }
 
-	auto logical_presentation_rect( ) const -> geometry_float::rectangle
+	auto logical_presentation_rect( ) const -> g2f::rectangle
 	{
 		SDL_FRect value{ };
 		ensure( SDL_GetRenderLogicalPresentationRect( id( ), &value ), SDL_GetError( ) );
 		return	from_sdl_frect( value );
 	}
 
-	auto coordinates_from_window( const geometry_float::position& window_point ) const -> geometry_float::position
+	auto coordinates_from_window( const g2f::position& window_point ) const -> g2f::position
 	{
 		float render_left = 0.0f;
 		float render_top = 0.0f;
-		ensure( SDL_RenderCoordinatesFromWindow( id( ), geometry_float::left( window_point ), geometry_float::top( window_point ), &render_left, &render_top ), SDL_GetError( ) );
+		ensure( SDL_RenderCoordinatesFromWindow( id( ), left( window_point ), top( window_point ), &render_left, &render_top ), SDL_GetError( ) );
 		return	{ render_left, render_top };
 	}
 
-	auto coordinates_to_window( const geometry_float::position& render_point ) const -> geometry_float::position
+	auto coordinates_to_window( const g2f::position& render_point ) const -> g2f::position
 	{
 		float window_left = 0.0f;
 		float window_top = 0.0f;
-		ensure( SDL_RenderCoordinatesToWindow( id( ), geometry_float::left( render_point ), geometry_float::top( render_point ), &window_left, &window_top ), SDL_GetError( ) );
+		ensure( SDL_RenderCoordinatesToWindow( id( ), left( render_point ), top( render_point ), &window_left, &window_top ), SDL_GetError( ) );
 		return	{ window_left, window_top };
 	}
 
-	auto convert_event_coordinates( SDL_Event& event ) const -> void
-	{ ensure( SDL_ConvertEventToRenderCoordinates( id( ), &event ), SDL_GetError( ) ); }
+	auto convert_event_coordinates( event& value ) const -> void
+	{ ensure( SDL_ConvertEventToRenderCoordinates( id( ), &value.raw( ) ), SDL_GetError( ) ); }
 
-	auto viewport( ) const -> geometry::rectangle
+	auto viewport( ) const -> g2i::rectangle
 	{
 		SDL_Rect value{ };
 		ensure( SDL_GetRenderViewport( id( ), &value ), SDL_GetError( ) );
 		return	display::from_sdl_rect( value );
 	}
 
-	auto viewport( const optional< geometry::rectangle >& area ) -> void
+	auto viewport( const optional< g2i::rectangle >& area ) -> void
 	{
 		const auto raw = to_optional_rect( area );
 		ensure( SDL_SetRenderViewport( id( ), raw ? &*raw : nullptr ), SDL_GetError( ) );
@@ -356,14 +346,14 @@ public:
 
 	auto viewport_set( ) const noexcept -> bool { return SDL_RenderViewportSet( id( ) ); }
 
-	auto clip_rect( ) const -> geometry::rectangle
+	auto clip_rect( ) const -> g2i::rectangle
 	{
 		SDL_Rect value{ };
 		ensure( SDL_GetRenderClipRect( id( ), &value ), SDL_GetError( ) );
 		return	display::from_sdl_rect( value );
 	}
 
-	auto clip_rect( const optional< geometry::rectangle >& area ) -> void
+	auto clip_rect( const optional< g2i::rectangle >& area ) -> void
 	{
 		const auto raw = to_optional_rect( area );
 		ensure( SDL_SetRenderClipRect( id( ), raw ? &*raw : nullptr ), SDL_GetError( ) );
@@ -371,7 +361,7 @@ public:
 
 	auto clip_enabled( ) const noexcept -> bool { return SDL_RenderClipEnabled( id( ) ); }
 
-	auto scale( ) const -> geometry_float::size
+	auto scale( ) const -> g2f::size
 	{
 		float scale_width = 1.0f;
 		float scale_height = 1.0f;
@@ -379,8 +369,8 @@ public:
 		return	{ scale_width, scale_height };
 	}
 
-	auto scale( const geometry_float::size& factor ) -> void
-	{ ensure( SDL_SetRenderScale( id( ), geometry_float::width( factor ), geometry_float::height( factor ) ), SDL_GetError( ) ); }
+	auto scale( const g2f::size& factor ) -> void
+	{ ensure( SDL_SetRenderScale( id( ), g2f::width( factor ), g2f::height( factor ) ), SDL_GetError( ) ); }
 
 	auto draw_color( ) const -> color
 	{
@@ -469,54 +459,54 @@ public:
 	auto present( ) -> void { ensure( SDL_RenderPresent( id( ) ), SDL_GetError( ) ); }
 	auto flush( ) -> void { ensure( SDL_FlushRenderer( id( ) ), SDL_GetError( ) ); }
 
-	auto draw_point( const geometry_float::position& point ) -> void
-	{ ensure( SDL_RenderPoint( id( ), geometry_float::left( point ), geometry_float::top( point ) ), SDL_GetError( ) ); }
+	auto draw_point( const g2f::position& point ) -> void
+	{ ensure( SDL_RenderPoint( id( ), left( point ), top( point ) ), SDL_GetError( ) ); }
 
-	auto draw_points( const span< const geometry_float::position > points ) -> void
+	auto draw_points( const span< const g2f::position > points ) -> void
 	{
 		const auto native = to_sdl_fpoints( points );
 		ensure( SDL_RenderPoints( id( ), native.data( ), native.size( ) ), SDL_GetError( ) );
 	}
 
-	auto draw_line( const geometry_float::position& start, const geometry_float::position& end ) -> void
+	auto draw_line( const g2f::position& start, const g2f::position& end ) -> void
 	{
 		ensure(
 			SDL_RenderLine(
 				id( )
-				,geometry_float::left( start )
-				,geometry_float::top( start )
-				,geometry_float::left( end )
-				,geometry_float::top( end )
+				,left( start )
+				,top( start )
+				,left( end )
+				,top( end )
 			)
 			,SDL_GetError( )
 		);
 	}
 
-	auto draw_lines( const span< const geometry_float::position > points ) -> void
+	auto draw_lines( const span< const g2f::position > points ) -> void
 	{
 		const auto native = to_sdl_fpoints( points );
 		ensure( SDL_RenderLines( id( ), native.data( ), native.size( ) ), SDL_GetError( ) );
 	}
 
-	auto draw_rect( const optional< geometry_float::rectangle >& area = { } ) -> void
+	auto draw_rect( const optional< g2f::rectangle >& area = { } ) -> void
 	{
 		const auto raw = to_optional_frect( area );
 		ensure( SDL_RenderRect( id( ), raw ? &*raw : nullptr ), SDL_GetError( ) );
 	}
 
-	auto draw_rects( const span< const geometry_float::rectangle > areas ) -> void
+	auto draw_rects( const span< const g2f::rectangle > areas ) -> void
 	{
 		const auto native = to_sdl_frects( areas );
 		ensure( SDL_RenderRects( id( ), native.data( ), native.size( ) ), SDL_GetError( ) );
 	}
 
-	auto fill_rect( const optional< geometry_float::rectangle >& area = { } ) -> void
+	auto fill_rect( const optional< g2f::rectangle >& area = { } ) -> void
 	{
 		const auto raw = to_optional_frect( area );
 		ensure( SDL_RenderFillRect( id( ), raw ? &*raw : nullptr ), SDL_GetError( ) );
 	}
 
-	auto fill_rects( const span< const geometry_float::rectangle > areas ) -> void
+	auto fill_rects( const span< const g2f::rectangle > areas ) -> void
 	{
 		const auto native = to_sdl_frects( areas );
 		ensure( SDL_RenderFillRects( id( ), native.data( ), native.size( ) ), SDL_GetError( ) );
@@ -524,8 +514,8 @@ public:
 
 	auto draw_texture(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect = { }
-		,const optional< geometry_float::rectangle >& destination_rect = { }
+		,const optional< g2f::rectangle >& source_rect = { }
+		,const optional< g2f::rectangle >& destination_rect = { }
 	) -> void
 	{
 		const auto raw_source = to_optional_frect( source_rect );
@@ -543,11 +533,11 @@ public:
 
 	auto draw_texture_rotated(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect
-		,const optional< geometry_float::rectangle >& destination_rect
+		,const optional< g2f::rectangle >& source_rect
+		,const optional< g2f::rectangle >& destination_rect
 		,const double angle
-		,const optional< geometry_float::position >& center = { }
-		,const surface::flip_mode flip = surface::flip_mode::none
+		,const optional< g2f::position >& center = { }
+		,const surface::flip_mode flip = none
 	) -> void
 	{
 		const auto raw_source = to_optional_frect( source_rect );
@@ -569,10 +559,10 @@ public:
 
 	auto draw_texture_affine(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect
-		,const optional< geometry_float::position >& origin
-		,const optional< geometry_float::position >& right
-		,const optional< geometry_float::position >& down
+		,const optional< g2f::rectangle >& source_rect
+		,const optional< g2f::position >& origin
+		,const optional< g2f::position >& right
+		,const optional< g2f::position >& down
 	) -> void
 	{
 		const auto raw_source = to_optional_frect( source_rect );
@@ -594,9 +584,9 @@ public:
 
 	auto draw_texture_tiled(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect
+		,const optional< g2f::rectangle >& source_rect
 		,const float tile_scale
-		,const optional< geometry_float::rectangle >& destination_rect = { }
+		,const optional< g2f::rectangle >& destination_rect = { }
 	) -> void
 	{
 		const auto raw_source = to_optional_frect( source_rect );
@@ -615,13 +605,13 @@ public:
 
 	auto draw_texture_9grid(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect
+		,const optional< g2f::rectangle >& source_rect
 		,const float left_width
 		,const float right_width
 		,const float top_height
 		,const float bottom_height
 		,const float grid_scale
-		,const optional< geometry_float::rectangle >& destination_rect = { }
+		,const optional< g2f::rectangle >& destination_rect = { }
 	) -> void
 	{
 		const auto raw_source = to_optional_frect( source_rect );
@@ -644,13 +634,13 @@ public:
 
 	auto draw_texture_9grid_tiled(
 		const texture& source_texture
-		,const optional< geometry_float::rectangle >& source_rect
+		,const optional< g2f::rectangle >& source_rect
 		,const float left_width
 		,const float right_width
 		,const float top_height
 		,const float bottom_height
 		,const float grid_scale
-		,const optional< geometry_float::rectangle >& destination_rect
+		,const optional< g2f::rectangle >& destination_rect
 		,const float tile_scale
 	) -> void
 	{
@@ -696,40 +686,7 @@ public:
 		);
 	}
 
-	auto draw_geometry_raw(
-		const texture* source_texture
-		,const float* positions
-		,const int position_stride
-		,const SDL_FColor* colors
-		,const int color_stride
-		,const float* tex_coords
-		,const int tex_coord_stride
-		,const int vertex_count
-		,const void* indices
-		,const int index_count
-		,const int index_size
-	) -> void
-	{
-		ensure(
-			SDL_RenderGeometryRaw(
-				id( )
-				,source_texture not_eq nullptr ? source_texture->id( ) : nullptr
-				,positions
-				,position_stride
-				,colors
-				,color_stride
-				,tex_coords
-				,tex_coord_stride
-				,vertex_count
-				,indices
-				,index_count
-				,index_size
-			)
-			,SDL_GetError( )
-		);
-	}
-
-	auto read_pixels( const optional< geometry::rectangle >& area = { } ) const -> surface
+	auto read_pixels( const optional< g2i::rectangle >& area = { } ) const -> surface
 	{
 		const auto raw = to_optional_rect( area );
 		auto* created = SDL_RenderReadPixels( id( ), raw ? &*raw : nullptr );
@@ -737,12 +694,12 @@ public:
 		return	surface::from_raw( created, true );
 	}
 
-	auto debug_text( const geometry_float::position& location, const string& text ) -> void
-	{ ensure( SDL_RenderDebugText( id( ), geometry_float::left( location ), geometry_float::top( location ), text.c_str( ) ), SDL_GetError( ) ); }
+	auto debug_text( const g2f::position& location, const string& text ) -> void
+	{ ensure( SDL_RenderDebugText( id( ), left( location ), top( location ), text.c_str( ) ), SDL_GetError( ) ); }
 
 	template< typename... t_args >
-	auto debug_text_format( const geometry_float::position& location, const char* format_text, t_args... arguments ) -> void
-	{ ensure( SDL_RenderDebugTextFormat( id( ), geometry_float::left( location ), geometry_float::top( location ), format_text, arguments... ), SDL_GetError( ) ); }
+	auto debug_text_format( const g2f::position& location, const char* format_text, t_args... arguments ) -> void
+	{ ensure( SDL_RenderDebugTextFormat( id( ), left( location ), top( location ), format_text, arguments... ), SDL_GetError( ) ); }
 
 	auto metal_layer( ) const noexcept -> void* { return SDL_GetRenderMetalLayer( id( ) ); }
 	auto metal_command_encoder( ) const noexcept -> void* { return SDL_GetRenderMetalCommandEncoder( id( ) ); }
@@ -754,52 +711,60 @@ public:
 	) -> void
 	{ ensure( SDL_AddVulkanRenderSemaphores( id( ), wait_stage_mask, wait_semaphore, signal_semaphore ), SDL_GetError( ) ); }
 
-	static constexpr auto to_sdl_frect( const geometry_float::rectangle& area ) noexcept -> SDL_FRect
-	{
-		const auto extent = area.size( );
-		return	{
-			 geometry_float::left( area.start )
-			,geometry_float::top( area.start )
-			,geometry_float::width( extent )
-			,geometry_float::height( extent )
-		};
-	}
-
-	static constexpr auto from_sdl_frect( const SDL_FRect& value ) noexcept -> geometry_float::rectangle
-	{ return { { value.x, value.y }, { value.x + value.w, value.y + value.h } }; }
-
-	static constexpr auto to_sdl_fpoint( const geometry_float::position& point ) noexcept -> SDL_FPoint
-	{ return { geometry_float::left( point ), geometry_float::top( point ) }; }
-
 private:
 	struct uninitialized_tag { };
+
+	static auto from_raw( SDL_Renderer* raw, const bool owned = false ) noexcept -> renderer
+	{
+		auto instance = renderer{ uninitialized_tag{ } };
+		instance.m_raii->m_renderer = raw;
+		instance.m_raii->m_owned = owned;
+		return	instance;
+	}
 
 	explicit renderer( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )
 	{ }
 
-	static constexpr auto to_optional_rect( const optional< geometry::rectangle >& area ) noexcept -> optional< SDL_Rect >
+	static constexpr auto to_sdl_frect( const g2f::rectangle& area ) noexcept -> SDL_FRect
+	{
+		const auto extent = area.size( );
+		return	{
+			 left( area.start )
+			,top( area.start )
+			,g2f::width( extent )
+			,g2f::height( extent )
+		};
+	}
+
+	static constexpr auto from_sdl_frect( const SDL_FRect& value ) noexcept -> g2f::rectangle
+	{ return { { value.x, value.y }, { value.x + value.w, value.y + value.h } }; }
+
+	static constexpr auto to_sdl_fpoint( const g2f::position& point ) noexcept -> SDL_FPoint
+	{ return { left( point ), top( point ) }; }
+
+	static constexpr auto to_optional_rect( const optional< g2i::rectangle >& area ) noexcept -> optional< SDL_Rect >
 	{
 		return	area
 			? optional< SDL_Rect >{ display::to_sdl_rect( *area ) }
 			: optional< SDL_Rect >{ };
 	}
 
-	static constexpr auto to_optional_frect( const optional< geometry_float::rectangle >& area ) noexcept -> optional< SDL_FRect >
+	static constexpr auto to_optional_frect( const optional< g2f::rectangle >& area ) noexcept -> optional< SDL_FRect >
 	{
 		return	area
 			? optional< SDL_FRect >{ to_sdl_frect( *area ) }
 			: optional< SDL_FRect >{ };
 	}
 
-	static constexpr auto to_optional_fpoint( const optional< geometry_float::position >& point ) noexcept -> optional< SDL_FPoint >
+	static constexpr auto to_optional_fpoint( const optional< g2f::position >& point ) noexcept -> optional< SDL_FPoint >
 	{
 		return	point
 			? optional< SDL_FPoint >{ to_sdl_fpoint( *point ) }
 			: optional< SDL_FPoint >{ };
 	}
 
-	static auto to_sdl_fpoints( const span< const geometry_float::position > points ) -> vector< SDL_FPoint >
+	static auto to_sdl_fpoints( const span< const g2f::position > points ) -> vector< SDL_FPoint >
 	{
 		vector< SDL_FPoint > native;
 		native.reserve( points.size( ) );
@@ -808,7 +773,7 @@ private:
 		return	native;
 	}
 
-	static auto to_sdl_frects( const span< const geometry_float::rectangle > areas ) -> vector< SDL_FRect >
+	static auto to_sdl_frects( const span< const g2f::rectangle > areas ) -> vector< SDL_FRect >
 	{
 		vector< SDL_FRect > native;
 		native.reserve( areas.size( ) );
@@ -842,15 +807,15 @@ struct renderer::window_and_renderer
 
 inline auto renderer::create_window_and_renderer(
 	const string& title
-	,const geometry::size& size
-	,const ::sak::sdl3::window::window_flags flags
+	,const g2i::size& size
+	,const window::window_flags flags
 ) -> window_and_renderer
 {
 	SDL_Window* created_window = nullptr;
 	SDL_Renderer* created_renderer = nullptr;
 	ensure( SDL_CreateWindowAndRenderer( title.c_str( ), width( size ), height( size ), flags, &created_window, &created_renderer ), SDL_GetError( ) );
 	return	{
-		 .window	=	::sak::sdl3::window::from_raw( created_window, true )
+		 .window	=	window::from_raw( created_window, true )
 		,.context	=	from_raw( created_renderer, true )
 	};
 }

@@ -63,10 +63,9 @@ public:
 		int	major{ 0 };
 		int	minor{ 0 };
 		int	micro{ 0 };
-		int	raw{ 0 };
 	};
 
-	using	event_router	=	function< void( const SDL_Event& ) >;
+	using	event_router	=	function< void( const event& ) >;
 
 	static constexpr const char*	metadata_name_key		=	SDL_PROP_APP_METADATA_NAME_STRING;
 	static constexpr const char*	metadata_version_key	=	SDL_PROP_APP_METADATA_VERSION_STRING;
@@ -182,7 +181,6 @@ public:
 			 .major	=	SDL_VERSIONNUM_MAJOR( packed )
 			,.minor	=	SDL_VERSIONNUM_MINOR( packed )
 			,.micro	=	SDL_VERSIONNUM_MICRO( packed )
-			,.raw	=	packed
 		};
 	}
 
@@ -205,64 +203,64 @@ public:
 
 	auto poll( ) -> bool
 	{
-		SDL_Event event;
-		while( SDL_PollEvent( &event ) )
+		SDL_Event raw_event;
+		while( SDL_PollEvent( &raw_event ) )
 		{
-			if( event.type == SDL_EVENT_QUIT )
+			if( raw_event.type == SDL_EVENT_QUIT )
 			{
 				m_dispatcher->dispatch< ^^listener::quit >( );
 				m_is_running = false;
 				continue;
 			}
-			if( event.type == SDL_EVENT_LOCALE_CHANGED )
+			if( raw_event.type == SDL_EVENT_LOCALE_CHANGED )
 			{
 				m_dispatcher->dispatch< ^^listener::locale_changed >( );
 				continue;
 			}
-			if( event.type == SDL_EVENT_SYSTEM_THEME_CHANGED )
+			if( raw_event.type == SDL_EVENT_SYSTEM_THEME_CHANGED )
 			{
 				m_dispatcher->dispatch< ^^listener::system_theme_changed >( );
 				continue;
 			}
-			if( between( event.type, SDL_EVENT_DISPLAY_FIRST, SDL_EVENT_DISPLAY_LAST ) )
+			if( between( raw_event.type, SDL_EVENT_DISPLAY_FIRST, SDL_EVENT_DISPLAY_LAST ) )
 			{
-				dispatch_display( event.display );
+				dispatch_display( raw_event.display );
 				continue;
 			}
 
-			const bool is_window_event	=	between( event.type, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST );
-			const bool is_key_event		=	between( event.type, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP );
-			const bool is_drop_event	=	between( event.type, SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_POSITION );
-			const bool is_render_event	=	between( event.type, SDL_EVENT_RENDER_TARGETS_RESET, SDL_EVENT_RENDER_DEVICE_LOST );
+			const bool is_window_event	=	between( raw_event.type, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST );
+			const bool is_key_event		=	between( raw_event.type, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_UP );
+			const bool is_drop_event	=	between( raw_event.type, SDL_EVENT_DROP_FILE, SDL_EVENT_DROP_POSITION );
+			const bool is_render_event	=	between( raw_event.type, SDL_EVENT_RENDER_TARGETS_RESET, SDL_EVENT_RENDER_DEVICE_LOST );
 
 			if( is_window_event or is_key_event or is_drop_event or is_render_event )
 			{
 				bool handled = false;
-				if( auto* raw_window = SDL_GetWindowFromEvent( &event ) )
+				if( auto* raw_window = SDL_GetWindowFromEvent( &raw_event ) )
 					if( auto* raw_state = static_cast< window::dispatch_state* >( SDL_GetPointerProperty( SDL_GetWindowProperties( raw_window ), window::owner_property_key, nullptr ) ) )
 					{
 						//	reference alias keeps the dispatch body free of pointer noise
 						auto& window_state	=	*raw_state;
 						if( is_window_event )
-							window_state.dispatch( event.window );
+							window_state.dispatch( raw_event.window );
 						else if( is_key_event )
-							window_state.dispatch( event.key );
+							window_state.dispatch( raw_event.key );
 						else if( is_drop_event )
-							window_state.dispatch( event.drop );
+							window_state.dispatch( raw_event.drop );
 						else
-							window_state.dispatch( event.render );
+							window_state.dispatch( raw_event.render );
 						handled = true;
 					}
 				if( not handled and is_drop_event )
-					m_dispatcher->dispatch< ^^listener::drop >( drop_event::from_sdl( event.drop ) );
+					m_dispatcher->dispatch< ^^listener::drop >( drop_event::from_sdl( raw_event.drop ) );
 				else if( not handled and is_render_event )
-					dispatch_render( event.render );
+					dispatch_render( raw_event.render );
 				continue;
 			}
 
 			for( const auto& entry : m_routers )
-				if( between( event.type, entry.m_min_type, entry.m_max_type ) and entry.m_handler )
-					entry.m_handler( event );
+				if( between( raw_event.type, entry.m_min_type, entry.m_max_type ) and entry.m_handler )
+					entry.m_handler( ::sak::sdl3::event::from_raw( raw_event ) );
 		}
 
 		return	m_is_running;
@@ -287,19 +285,19 @@ private:
 	static auto make_lifecycle_watch( const shared_ptr< dispatcher< listener > >& target ) -> events::watch
 	{
 		weak_ptr< dispatcher< listener > > weak_target = target;
-		return	events::watch{ [ weak_target ]( SDL_Event& event ) -> bool
+		return	events::watch{ [ weak_target ]( event& wrapped_event ) -> bool
 		{
 			const auto locked = weak_target.lock( );
 			if( not locked )
 				return	true;
-			switch( event.type )
+			switch( wrapped_event.type( ) )
 			{
-				case	SDL_EVENT_TERMINATING:				locked->dispatch< ^^listener::terminating >( );				break;
-				case	SDL_EVENT_LOW_MEMORY:				locked->dispatch< ^^listener::low_memory >( );				break;
-				case	SDL_EVENT_WILL_ENTER_BACKGROUND:	locked->dispatch< ^^listener::will_enter_background >( );	break;
-				case	SDL_EVENT_DID_ENTER_BACKGROUND:		locked->dispatch< ^^listener::did_enter_background >( );	break;
-				case	SDL_EVENT_WILL_ENTER_FOREGROUND:	locked->dispatch< ^^listener::will_enter_foreground >( );	break;
-				case	SDL_EVENT_DID_ENTER_FOREGROUND:		locked->dispatch< ^^listener::did_enter_foreground >( );	break;
+				case	event_type::terminating:			locked->dispatch< ^^listener::terminating >( );				break;
+				case	event_type::low_memory:			locked->dispatch< ^^listener::low_memory >( );				break;
+				case	event_type::will_enter_background:	locked->dispatch< ^^listener::will_enter_background >( );	break;
+				case	event_type::did_enter_background:	locked->dispatch< ^^listener::did_enter_background >( );	break;
+				case	event_type::will_enter_foreground:	locked->dispatch< ^^listener::will_enter_foreground >( );	break;
+				case	event_type::did_enter_foreground:	locked->dispatch< ^^listener::did_enter_foreground >( );	break;
 				default:	break;
 			}
 			return	true;

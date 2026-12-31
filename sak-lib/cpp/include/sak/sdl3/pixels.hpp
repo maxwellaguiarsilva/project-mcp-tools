@@ -19,10 +19,12 @@ namespace sdl3 {
 
 __using( ::std::
 	,make_unique
+	,optional
 	,span
 	,uint8_t
 	,uint32_t
 	,unique_ptr
+	,vector
 )
 
 
@@ -264,12 +266,18 @@ enum class colorspace
 };
 
 
+struct vertex;
+
+
 struct color
 {
 	uint8_t	red{ 0 };
 	uint8_t	green{ 0 };
 	uint8_t	blue{ 0 };
 	uint8_t	alpha{ 255 };
+
+private:
+	friend struct ::sak::sdl3::vertex;
 
 	constexpr auto raw( ) const noexcept -> SDL_Color { return { red, green, blue, alpha }; }
 };
@@ -280,6 +288,9 @@ struct floating_color
 	float	green{ 0.0f };
 	float	blue{ 0.0f };
 	float	alpha{ 1.0f };
+
+private:
+	friend struct ::sak::sdl3::vertex;
 
 	constexpr auto raw( ) const noexcept -> SDL_FColor { return { red, green, blue, alpha }; }
 };
@@ -294,6 +305,11 @@ struct pixel_masks
 };
 
 
+class pixels;
+class surface;
+class texture;
+
+
 class palette final
 {
 public:
@@ -306,14 +322,6 @@ public:
 		m_raii->m_owned = true;
 	}
 
-	static auto from_raw( SDL_Palette* raw, const bool owned = false ) noexcept -> palette
-	{
-		auto instance = palette{ uninitialized_tag{ } };
-		instance.m_raii->m_palette = raw;
-		instance.m_raii->m_owned = owned;
-		return	instance;
-	}
-
 	auto id( ) const noexcept -> SDL_Palette* { return m_raii->m_palette; }
 	auto valid( ) const noexcept -> bool { return id( ) not_eq nullptr; }
 
@@ -323,23 +331,47 @@ public:
 		return	raw not_eq nullptr ? raw->ncolors : 0;
 	}
 
-	auto colors( ) const noexcept -> span< const SDL_Color >
+	auto colors( ) const -> vector< color >
 	{
 		const auto* raw = id( );
-		return	( raw not_eq nullptr and raw->colors not_eq nullptr )
-			? span< const SDL_Color >{ raw->colors, static_cast< size_t >( raw->ncolors ) }
-			: span< const SDL_Color >{ };
+		vector< color > result;
+		if( raw == nullptr or raw->colors == nullptr )
+			return	result;
+		result.reserve( static_cast< size_t >( raw->ncolors ) );
+		for( int index = 0; index < raw->ncolors; ++index )
+		{
+			const auto& entry = raw->colors[ index ];
+			result.push_back( { entry.r, entry.g, entry.b, entry.a } );
+		}
+		return	result;
 	}
 
-	auto colors( const span< const SDL_Color > entries, const int first_color = 0 ) -> void
-	{ ensure( SDL_SetPaletteColors( id( ), entries.data( ), first_color, entries.size( ) ), SDL_GetError( ) ); }
+	auto colors( const span< const color > entries, const int first_color = 0 ) -> void
+	{
+		vector< SDL_Color > native;
+		native.reserve( entries.size( ) );
+		for( const auto& entry : entries )
+			native.push_back( { entry.red, entry.green, entry.blue, entry.alpha } );
+		ensure( SDL_SetPaletteColors( id( ), native.data( ), first_color, native.size( ) ), SDL_GetError( ) );
+	}
 
 private:
+	friend class ::sak::sdl3::surface;
+	friend class ::sak::sdl3::texture;
+
 	struct uninitialized_tag { };
 
 	explicit palette( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )
 	{ }
+
+	static auto from_raw( SDL_Palette* raw, const bool owned = false ) noexcept -> palette
+	{
+		auto instance = palette{ uninitialized_tag{ } };
+		instance.m_raii->m_palette = raw;
+		instance.m_raii->m_owned = owned;
+		return	instance;
+	}
 
 	struct raii_destructor
 	{
@@ -354,6 +386,51 @@ private:
 	};
 
 	unique_ptr< raii_destructor >	m_raii;
+};
+
+
+class pixel_format_details final
+{
+public:
+	pixel_format	format{ pixel_format::unknown };
+	uint8_t			bits_per_pixel{ 0 };
+	uint8_t			bytes_per_pixel{ 0 };
+	uint32_t		red_mask{ 0 };
+	uint32_t		green_mask{ 0 };
+	uint32_t		blue_mask{ 0 };
+	uint32_t		alpha_mask{ 0 };
+	uint8_t			red_bits{ 0 };
+	uint8_t			green_bits{ 0 };
+	uint8_t			blue_bits{ 0 };
+	uint8_t			alpha_bits{ 0 };
+	uint8_t			red_shift{ 0 };
+	uint8_t			green_shift{ 0 };
+	uint8_t			blue_shift{ 0 };
+	uint8_t			alpha_shift{ 0 };
+
+private:
+	friend class pixels;
+
+	explicit pixel_format_details( const SDL_PixelFormatDetails* raw ) noexcept
+		:format( static_cast< pixel_format >( raw->format ) )
+		,bits_per_pixel( raw->bits_per_pixel )
+		,bytes_per_pixel( raw->bytes_per_pixel )
+		,red_mask( raw->Rmask )
+		,green_mask( raw->Gmask )
+		,blue_mask( raw->Bmask )
+		,alpha_mask( raw->Amask )
+		,red_bits( raw->Rbits )
+		,green_bits( raw->Gbits )
+		,blue_bits( raw->Bbits )
+		,alpha_bits( raw->Abits )
+		,red_shift( raw->Rshift )
+		,green_shift( raw->Gshift )
+		,blue_shift( raw->Bshift )
+		,alpha_shift( raw->Ashift )
+		,m_raw( raw )
+	{ }
+
+	const SDL_PixelFormatDetails*	m_raw{ nullptr };
 };
 
 
@@ -394,44 +471,49 @@ public:
 		) );
 	}
 
-	static auto details( const pixel_format format ) noexcept -> const SDL_PixelFormatDetails*
-	{ return SDL_GetPixelFormatDetails( static_cast< SDL_PixelFormat >( format ) ); }
+	static auto details( const pixel_format format ) noexcept -> optional< pixel_format_details >
+	{
+		const auto* raw = SDL_GetPixelFormatDetails( static_cast< SDL_PixelFormat >( format ) );
+		return	raw not_eq nullptr
+			? optional< pixel_format_details >{ pixel_format_details{ raw } }
+			: optional< pixel_format_details >{ };
+	}
 
 	static auto map_rgb(
-		const SDL_PixelFormatDetails* format
+		const pixel_format_details& format
 		,const uint8_t red
 		,const uint8_t green
 		,const uint8_t blue
 		,const palette* entries = nullptr
 	) noexcept -> uint32_t
-	{ return SDL_MapRGB( format, entries not_eq nullptr ? entries->id( ) : nullptr, red, green, blue ); }
+	{ return SDL_MapRGB( format.m_raw, entries not_eq nullptr ? entries->id( ) : nullptr, red, green, blue ); }
 
 	static auto map_rgba(
-		const SDL_PixelFormatDetails* format
+		const pixel_format_details& format
 		,const color value
 		,const palette* entries = nullptr
 	) noexcept -> uint32_t
-	{ return SDL_MapRGBA( format, entries not_eq nullptr ? entries->id( ) : nullptr, value.red, value.green, value.blue, value.alpha ); }
+	{ return SDL_MapRGBA( format.m_raw, entries not_eq nullptr ? entries->id( ) : nullptr, value.red, value.green, value.blue, value.alpha ); }
 
 	static auto read_rgb(
 		const uint32_t pixel_value
-		,const SDL_PixelFormatDetails* format
+		,const pixel_format_details& format
 		,const palette* entries = nullptr
 	) noexcept -> color
 	{
 		color result{ };
-		SDL_GetRGB( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue );
+		SDL_GetRGB( pixel_value, format.m_raw, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue );
 		return	result;
 	}
 
 	static auto read_rgba(
 		const uint32_t pixel_value
-		,const SDL_PixelFormatDetails* format
+		,const pixel_format_details& format
 		,const palette* entries = nullptr
 	) noexcept -> color
 	{
 		color result{ };
-		SDL_GetRGBA( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue, &result.alpha );
+		SDL_GetRGBA( pixel_value, format.m_raw, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue, &result.alpha );
 		return	result;
 	}
 };

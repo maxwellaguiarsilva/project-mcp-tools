@@ -42,6 +42,10 @@ auto a_name( const geometry::a_type& a_value ) -> void								\
 { ensure( SDL_SetWindow##a_sdl( id( ), a_first( a_value ), a_second( a_value ) ), SDL_GetError( ) ); }
 
 
+class core;
+class renderer;
+
+
 class window
 {
 public:
@@ -142,13 +146,12 @@ public:
 	static constexpr int	position_centered		=	SDL_WINDOWPOS_CENTERED;
 	static constexpr int	vsync_disabled			=	SDL_WINDOW_SURFACE_VSYNC_DISABLED;
 	static constexpr int	vsync_adaptive			=	SDL_WINDOW_SURFACE_VSYNC_ADAPTIVE;
-	static constexpr const char*	owner_property_key	=	"sak.sdl3.window";
 
-	static constexpr auto position_undefined_for( const SDL_DisplayID display_id ) noexcept -> int
-	{ return SDL_WINDOWPOS_UNDEFINED_DISPLAY( display_id ); }
+	static constexpr auto position_undefined_for( const ::sak::sdl3::display& target_display ) noexcept -> int
+	{ return SDL_WINDOWPOS_UNDEFINED_DISPLAY( target_display.id( ) ); }
 
-	static constexpr auto position_centered_for( const SDL_DisplayID display_id ) noexcept -> int
-	{ return SDL_WINDOWPOS_CENTERED_DISPLAY( display_id ); }
+	static constexpr auto position_centered_for( const ::sak::sdl3::display& target_display ) noexcept -> int
+	{ return SDL_WINDOWPOS_CENTERED_DISPLAY( target_display.id( ) ); }
 
 	static constexpr auto is_position_undefined( const int value ) noexcept -> bool
 	{ return SDL_WINDOWPOS_ISUNDEFINED( value ); }
@@ -199,21 +202,6 @@ public:
 		return	instance;
 	}
 
-	static auto from_raw( SDL_Window* raw, const bool owned = false ) noexcept -> window
-	{
-		auto instance = window{ uninitialized_tag{ } };
-		if( owned and raw not_eq nullptr )
-			instance.bind_owned( raw );
-		else
-		{
-			instance.m_raii->m_id = raw;
-			instance.m_raii->m_owned = owned;
-			if( raw not_eq nullptr )
-				instance.m_state->m_display = ::sak::sdl3::display::for_window( raw );
-		}
-		return	instance;
-	}
-
 	static auto all( ) -> vector< window >
 	{
 		int count = 0;
@@ -228,21 +216,15 @@ public:
 		return	list;
 	}
 
-	static auto from_id( const SDL_WindowID window_id ) noexcept -> optional< window >
-	{
-		auto* raw = SDL_GetWindowFromID( window_id );
-		return	raw not_eq nullptr ? optional< window >{ from_raw( raw, false ) } : optional< window >{ };
-	}
-
-	static auto from_event( const SDL_Event& event ) noexcept -> optional< window >
-	{
-		auto* raw = SDL_GetWindowFromEvent( &event );
-		return	raw not_eq nullptr ? optional< window >{ from_raw( raw, false ) } : optional< window >{ };
-	}
-
 	static auto grabbed( ) noexcept -> optional< window >
 	{
 		auto* raw = SDL_GetGrabbedWindow( );
+		return	raw not_eq nullptr ? optional< window >{ from_raw( raw, false ) } : optional< window >{ };
+	}
+
+	static auto from_event( const event& source ) noexcept -> optional< window >
+	{
+		auto* raw = SDL_GetWindowFromEvent( &source.raw( ) );
 		return	raw not_eq nullptr ? optional< window >{ from_raw( raw, false ) } : optional< window >{ };
 	}
 
@@ -274,7 +256,7 @@ public:
 		virtual void focus_lost( ) { }
 		virtual void hit_test_triggered( ) { }
 		virtual void icc_profile_changed( ) { }
-		virtual void display_changed( SDL_DisplayID ) { }
+		virtual void display_changed( const ::sak::sdl3::display& ) { }
 		virtual void display_scale_changed( ) { }
 		virtual void safe_area_changed( ) { }
 		virtual void destroyed( ) { }
@@ -293,6 +275,13 @@ public:
 		virtual void key_down( const SDL_KeyboardEvent& ) { }
 		virtual void key_up( const SDL_KeyboardEvent& ) { }
 	};
+
+private:
+	static auto make_drop_event( const SDL_DropEvent& raw ) -> drop_event
+	{ return drop_event::from_sdl( raw ); }
+
+	static auto make_render_event( const SDL_RenderEvent& raw ) noexcept -> render_event
+	{ return render_event::from_sdl( raw ); }
 
 	struct dispatch_state
 	{
@@ -317,8 +306,8 @@ public:
 					m_dispatcher.dispatch< ^^listener::exposed >( event.data1 not_eq 0 );
 					break;
 				case	SDL_EVENT_WINDOW_DISPLAY_CHANGED:
-					m_display = ::sak::sdl3::display( static_cast< SDL_DisplayID >( event.data1 ) );
-					m_dispatcher.dispatch< ^^listener::display_changed >( m_display.id( ) );
+					m_display = display_from_id( static_cast< SDL_DisplayID >( event.data1 ) );
+					m_dispatcher.dispatch< ^^listener::display_changed >( m_display );
 					break;
 
 				case	SDL_EVENT_WINDOW_SHOWN:					m_dispatcher.dispatch< ^^listener::show >( );					break;
@@ -348,7 +337,7 @@ public:
 
 		auto dispatch( const SDL_DropEvent& event ) -> void
 		{
-			const auto payload = drop_event::from_sdl( event );
+			const auto payload = make_drop_event( event );
 			switch( event.type )
 			{
 				case	SDL_EVENT_DROP_BEGIN:		m_dispatcher.dispatch< ^^listener::drop_begin >( payload );		break;
@@ -374,7 +363,7 @@ public:
 
 		auto dispatch( const SDL_RenderEvent& event ) -> void
 		{
-			const auto payload = render_event::from_sdl( event );
+			const auto payload = make_render_event( event );
 			switch( event.type )
 			{
 				case	SDL_EVENT_RENDER_TARGETS_RESET:	m_dispatcher.dispatch< ^^listener::render_targets_reset >( payload );	break;
@@ -385,17 +374,13 @@ public:
 			}
 		}
 	};
+public:
 
 	auto listeners( ) noexcept -> listener::registry& { return m_state->m_dispatcher; }
 
-	auto dispatch( const SDL_WindowEvent& event ) -> void { m_state->dispatch( event ); }
-	auto dispatch( const SDL_DropEvent& event ) -> void { m_state->dispatch( event ); }
-	auto dispatch( const SDL_KeyboardEvent& event ) -> void { m_state->dispatch( event ); }
-	auto dispatch( const SDL_RenderEvent& event ) -> void { m_state->dispatch( event ); }
-
 	auto id( ) const noexcept -> SDL_Window* { return m_raii->m_id; }
 	auto valid( ) const noexcept -> bool { return m_raii->m_id not_eq nullptr; }
-	auto window_id( ) const noexcept -> SDL_WindowID { return SDL_GetWindowID( id( ) ); }
+	auto operator == ( const window& other ) const noexcept -> bool { return id( ) == other.id( ); }
 	auto display( ) const noexcept -> const ::sak::sdl3::display& { return m_state->m_display; }
 	auto swap( ) const noexcept -> void { SDL_GL_SwapWindow( id( ) ); }
 
@@ -497,7 +482,7 @@ public:
 	}
 
 	auto fullscreen_mode( const optional< display::mode >& value ) -> void
-	{ ensure( SDL_SetWindowFullscreenMode( id( ), value ? &value->raw : nullptr ), SDL_GetError( ) ); }
+	{ ensure( SDL_SetWindowFullscreenMode( id( ), value ? &value->m_raw : nullptr ), SDL_GetError( ) ); }
 
 	auto flash( const flash_operation operation ) -> void
 	{ ensure( SDL_FlashWindow( id( ), static_cast< SDL_FlashOperation >( operation ) ), SDL_GetError( ) ); }
@@ -609,6 +594,14 @@ public:
 	}
 
 private:
+	friend class core;
+	friend class renderer;
+
+	static constexpr const char*	owner_property_key	=	"sak.sdl3.window";
+
+	static auto display_from_id( const SDL_DisplayID display_id ) noexcept -> ::sak::sdl3::display
+	{ return ::sak::sdl3::display::from_id( display_id ); }
+
 	struct uninitialized_tag { };
 
 	explicit window( uninitialized_tag ) noexcept
@@ -616,11 +609,26 @@ private:
 		,m_raii( make_unique< raii_destructor >( ) )
 	{ }
 
+	static auto from_raw( SDL_Window* raw, const bool owned = false ) noexcept -> window
+	{
+		auto instance = window{ uninitialized_tag{ } };
+		if( owned and raw not_eq nullptr )
+			instance.bind_owned( raw );
+		else
+		{
+			instance.m_raii->m_id = raw;
+			instance.m_raii->m_owned = owned;
+			if( raw not_eq nullptr )
+				instance.m_state->m_display = ::sak::sdl3::display::for_window( instance );
+		}
+		return	instance;
+	}
+
 	auto bind_owned( SDL_Window* raw ) noexcept -> void
 	{
 		m_raii->m_id = raw;
 		m_raii->m_owned = true;
-		m_state->m_display = ::sak::sdl3::display::for_window( raw );
+		m_state->m_display = ::sak::sdl3::display::for_window( *this );
 		SDL_SetPointerProperty( SDL_GetWindowProperties( raw ), owner_property_key, m_state.get( ) );
 	}
 
@@ -650,6 +658,10 @@ private:
 
 
 #undef __631680322_window_geometry
+
+
+inline auto display::for_window( const window& target_window ) noexcept -> display
+{ return display::from_id( SDL_GetDisplayForWindow( target_window.id( ) ) ); }
 
 
 } } 

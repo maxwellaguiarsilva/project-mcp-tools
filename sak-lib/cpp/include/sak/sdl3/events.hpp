@@ -26,6 +26,7 @@ __using( ::std::
 	,uint32_t
 	,uint64_t
 	,unique_ptr
+	,vector
 )
 
 
@@ -184,71 +185,83 @@ enum class event_action
 
 struct common_event
 {
-	event_type	type{ event_type::first };
-	uint64_t	timestamp{ 0 };
+	using	enum	event_type;
 
-	static auto from_sdl( const SDL_CommonEvent& source ) noexcept -> common_event
-	{ return { static_cast< event_type >( source.type ), source.timestamp }; }
+	event_type	type{ first };
+	uint64_t	timestamp{ 0 };
 };
 
 
 struct display_event
 {
-	event_type		type{ event_type::display_first };
-	uint64_t		timestamp{ 0 };
-	SDL_DisplayID	display_id{ 0 };
-	int32_t			data1{ 0 };
-	int32_t			data2{ 0 };
+	using	enum	event_type;
+
+	event_type				type{ display_first };
+	uint64_t				timestamp{ 0 };
+	::sak::sdl3::display	target{ };
+	int32_t					data1{ 0 };
+	int32_t					data2{ 0 };
+
+private:
+	friend class core;
 
 	static auto from_sdl( const SDL_DisplayEvent& source ) noexcept -> display_event
 	{
-		return	{
-			 .type			=	static_cast< event_type >( source.type )
-			,.timestamp		=	source.timestamp
-			,.display_id	=	source.displayID
-			,.data1			=	source.data1
-			,.data2			=	source.data2
-		};
+		display_event result{ };
+		result.type			=	static_cast< event_type >( source.type );
+		result.timestamp	=	source.timestamp;
+		result.target		=	::sak::sdl3::display::from_id( source.displayID );
+		result.data1		=	source.data1;
+		result.data2		=	source.data2;
+		return	result;
 	}
 };
 
 
 struct window_event
 {
-	event_type		type{ event_type::window_first };
-	uint64_t		timestamp{ 0 };
-	SDL_WindowID	window_id{ 0 };
-	int32_t			data1{ 0 };
-	int32_t			data2{ 0 };
+	using	enum	event_type;
+
+	event_type	type{ window_first };
+	uint64_t	timestamp{ 0 };
+	int32_t		data1{ 0 };
+	int32_t		data2{ 0 };
+
+private:
+	friend class core;
 
 	static auto from_sdl( const SDL_WindowEvent& source ) noexcept -> window_event
 	{
-		return	{
-			 .type		=	static_cast< event_type >( source.type )
-			,.timestamp	=	source.timestamp
-			,.window_id	=	source.windowID
-			,.data1		=	source.data1
-			,.data2		=	source.data2
-		};
+		window_event result{ };
+		result.type			=	static_cast< event_type >( source.type );
+		result.timestamp	=	source.timestamp;
+		result.data1		=	source.data1;
+		result.data2		=	source.data2;
+		return	result;
 	}
 };
 
 
 struct drop_event
 {
-	event_type			type{ event_type::drop_begin };
+	using	enum	event_type;
+	using	geometry	=	::sak::g2f;
+
+	event_type			type{ drop_begin };
 	uint64_t			timestamp{ 0 };
-	SDL_WindowID		window_id{ 0 };
-	::sak::g2f::position	position{ };
+	geometry::position	position{ };
 	optional< string >	source;
 	optional< string >	data;
+
+private:
+	friend class core;
+	friend class window;
 
 	static auto from_sdl( const SDL_DropEvent& source_event ) -> drop_event
 	{
 		return	{
 			 .type		=	static_cast< event_type >( source_event.type )
 			,.timestamp	=	source_event.timestamp
-			,.window_id	=	source_event.windowID
 			,.position	=	{ source_event.x, source_event.y }
 			,.source	=	source_event.source not_eq nullptr ? optional< string >{ source_event.source } : optional< string >{ }
 			,.data		=	source_event.data not_eq nullptr ? optional< string >{ source_event.data } : optional< string >{ }
@@ -257,50 +270,59 @@ struct drop_event
 };
 
 
-struct user_event
-{
-	uint32_t		type{ SDL_EVENT_USER };
-	uint64_t		timestamp{ 0 };
-	SDL_WindowID	window_id{ 0 };
-	int32_t			code{ 0 };
-	void*			data1{ nullptr };
-	void*			data2{ nullptr };
-
-	static auto from_sdl( const SDL_UserEvent& source ) noexcept -> user_event
-	{
-		return	{
-			 .type		=	source.type
-			,.timestamp	=	source.timestamp
-			,.window_id	=	source.windowID
-			,.code		=	source.code
-			,.data1		=	source.data1
-			,.data2		=	source.data2
-		};
-	}
-};
-
-
 struct render_event
 {
-	event_type		type{ event_type::render_targets_reset };
-	uint64_t		timestamp{ 0 };
-	SDL_WindowID	window_id{ 0 };
+	using	enum	event_type;
+
+	event_type	type{ render_targets_reset };
+	uint64_t	timestamp{ 0 };
+
+private:
+	friend class core;
+	friend class window;
 
 	static auto from_sdl( const SDL_RenderEvent& source ) noexcept -> render_event
 	{
 		return	{
 			 .type		=	static_cast< event_type >( source.type )
 			,.timestamp	=	source.timestamp
-			,.window_id	=	source.windowID
 		};
 	}
+};
+
+
+class event
+{
+public:
+	event( ) noexcept = default;
+
+	auto type( ) const noexcept -> event_type { return static_cast< event_type >( m_raw.type ); }
+	auto timestamp( ) const noexcept -> uint64_t { return m_raw.common.timestamp; }
+
+private:
+	friend class core;
+	friend class events;
+	friend class renderer;
+	friend class window;
+
+	static auto from_raw( const SDL_Event& raw_value ) noexcept -> event
+	{
+		event result{ };
+		result.m_raw = raw_value;
+		return	result;
+	}
+
+	auto raw( ) noexcept -> SDL_Event& { return m_raw; }
+	auto raw( ) const noexcept -> const SDL_Event& { return m_raw; }
+
+	SDL_Event	m_raw{ };
 };
 
 
 class events
 {
 public:
-	using	filter	=	function< bool( SDL_Event& ) >;
+	using	filter	=	function< bool( event& ) >;
 
 	class watch final
 	{
@@ -314,10 +336,15 @@ public:
 		}
 
 	private:
-		static auto SDLCALL trampoline( void* userdata, SDL_Event* event ) -> bool
+		static auto SDLCALL trampoline( void* userdata, SDL_Event* raw_event ) -> bool
 		{
 			const auto& callback = *static_cast< const filter* >( userdata );
-			return	( callback and event not_eq nullptr ) ? callback( *event ) : true;
+			if( not callback or raw_event == nullptr )
+				return	true;
+			auto wrapped = events::wrap_event( *raw_event );
+			const bool result = callback( wrapped );
+			*raw_event = events::raw_of( wrapped );
+			return	result;
 		}
 
 		struct raii_destructor
@@ -339,49 +366,52 @@ public:
 
 	static auto pump( ) noexcept -> void { SDL_PumpEvents( ); }
 
-	static auto poll( SDL_Event& event ) noexcept -> bool { return SDL_PollEvent( &event ); }
+	static auto poll( event& value ) noexcept -> bool { return SDL_PollEvent( &value.raw( ) ); }
 
-	static auto poll( ) noexcept -> optional< SDL_Event >
+	static auto poll( ) noexcept -> optional< event >
 	{
-		SDL_Event event;
-		return	SDL_PollEvent( &event ) ? optional< SDL_Event >{ event } : optional< SDL_Event >{ };
+		event value{ };
+		return	SDL_PollEvent( &value.raw( ) ) ? optional< event >{ value } : optional< event >{ };
 	}
 
-	static auto wait( ) -> SDL_Event
+	static auto wait( ) -> event
 	{
-		SDL_Event event;
-		ensure( SDL_WaitEvent( &event ), SDL_GetError( ) );
-		return	event;
+		event value{ };
+		ensure( SDL_WaitEvent( &value.raw( ) ), SDL_GetError( ) );
+		return	value;
 	}
 
-	static auto wait_timeout( const int32_t timeout_ms ) noexcept -> optional< SDL_Event >
+	static auto wait_timeout( const int32_t timeout_ms ) noexcept -> optional< event >
 	{
-		SDL_Event event;
-		return	SDL_WaitEventTimeout( &event, timeout_ms ) ? optional< SDL_Event >{ event } : optional< SDL_Event >{ };
+		event value{ };
+		return	SDL_WaitEventTimeout( &value.raw( ), timeout_ms ) ? optional< event >{ value } : optional< event >{ };
 	}
 
-	static auto push( SDL_Event& event ) -> bool { return SDL_PushEvent( &event ); }
+	static auto push( event& value ) -> bool { return SDL_PushEvent( &value.raw( ) ); }
 
 	static auto peep(
-		const span< SDL_Event > buffer
+		const span< event > buffer
 		,const event_action action
 		,const uint32_t min_type = SDL_EVENT_FIRST
 		,const uint32_t max_type = SDL_EVENT_LAST
 	) -> int
 	{
+		vector< SDL_Event > native( buffer.size( ) );
 		const auto count = SDL_PeepEvents(
-			buffer.data( )
-			,buffer.size( )
+			native.data( )
+			,native.size( )
 			,static_cast< SDL_EventAction >( action )
 			,min_type
 			,max_type
 		);
 		ensure( count >= 0, SDL_GetError( ) );
+		for( size_t index = 0; index < static_cast< size_t >( count ); ++index )
+			buffer[ index ] = event::from_raw( native[ index ] );
 		return	count;
 	}
 
 	static auto peep(
-		const span< SDL_Event > buffer
+		const span< event > buffer
 		,const event_action action
 		,const event_type min_type
 		,const event_type max_type
@@ -416,13 +446,8 @@ public:
 		SDL_SetEventFilter( nullptr, nullptr );
 	}
 
-	static auto current_filter( ) noexcept -> pair< SDL_EventFilter, void* >
-	{
-		SDL_EventFilter callback = nullptr;
-		void* userdata = nullptr;
-		SDL_GetEventFilter( &callback, &userdata );
-		return	{ callback, userdata };
-	}
+	static auto current_filter( ) noexcept -> optional< filter >
+	{ return s_filter ? optional< filter >{ s_filter } : optional< filter >{ }; }
 
 	static auto filter_now( const filter& handler ) -> void
 	{
@@ -440,29 +465,43 @@ public:
 		return	base;
 	}
 
-	static auto description( const SDL_Event& event ) -> string
+	static auto description( const event& value ) -> string
 	{
-		const auto needed = SDL_GetEventDescription( &event, nullptr, 0 );
+		const auto& raw_value = value.raw( );
+		const auto needed = SDL_GetEventDescription( &raw_value, nullptr, 0 );
 		if( needed <= 0 )
 			return	{ };
 		string text( static_cast< size_t >( needed ), '\0' );
-		SDL_GetEventDescription( &event, text.data( ), needed + 1 );
+		SDL_GetEventDescription( &raw_value, text.data( ), needed + 1 );
 		return	text;
 	}
 
-	static auto window_from_event( const SDL_Event& event ) noexcept -> SDL_Window*
-	{ return SDL_GetWindowFromEvent( &event ); }
-
 private:
-	static auto SDLCALL global_filter_trampoline( void*, SDL_Event* event ) -> bool
+	static auto wrap_event( const SDL_Event& raw_value ) noexcept -> event
+	{ return event::from_raw( raw_value ); }
+
+	static auto raw_of( event& value ) noexcept -> SDL_Event&
+	{ return value.raw( ); }
+
+	static auto SDLCALL global_filter_trampoline( void*, SDL_Event* raw_event ) -> bool
 	{
-		return	( s_filter and event not_eq nullptr ) ? s_filter( *event ) : true;
+		if( not s_filter or raw_event == nullptr )
+			return	true;
+		auto wrapped = wrap_event( *raw_event );
+		const bool result = s_filter( wrapped );
+		*raw_event = raw_of( wrapped );
+		return	result;
 	}
 
-	static auto SDLCALL local_filter_trampoline( void* userdata, SDL_Event* event ) -> bool
+	static auto SDLCALL local_filter_trampoline( void* userdata, SDL_Event* raw_event ) -> bool
 	{
 		const auto& handler = *static_cast< const filter* >( userdata );
-		return	event == nullptr ? true : handler( *event );
+		if( raw_event == nullptr )
+			return	true;
+		auto wrapped = wrap_event( *raw_event );
+		const bool result = handler( wrapped );
+		*raw_event = raw_of( wrapped );
+		return	result;
 	}
 
 	static inline filter	s_filter;

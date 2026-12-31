@@ -31,6 +31,11 @@ __using( ::std::
 )
 
 
+class renderer;
+class texture;
+class window;
+
+
 class surface
 {
 public:
@@ -45,6 +50,7 @@ public:
 		,simd_aligned	=	SDL_SURFACE_SIMD_ALIGNED
 	};
 	using	enum	flag;
+	using	enum	scale_mode;
 
 	using	surface_flags	=	bitmask< flag >;
 
@@ -105,14 +111,6 @@ public:
 		ensure( created not_eq nullptr, SDL_GetError( ) );
 		m_raii->m_surface = created;
 		m_raii->m_owned = true;
-	}
-
-	static auto from_raw( SDL_Surface* raw, const bool owned = false ) noexcept -> surface
-	{
-		auto instance = surface{ uninitialized_tag{ } };
-		instance.m_raii->m_surface = raw;
-		instance.m_raii->m_owned = owned;
-		return	instance;
 	}
 
 	static auto load( const string& file ) -> surface
@@ -290,7 +288,7 @@ public:
 	auto duplicate( ) const -> surface
 	{ return take( SDL_DuplicateSurface( id( ) ) ); }
 
-	auto scale( const geometry::size& target_size, const scale_mode mode = scale_mode::linear ) const -> surface
+	auto scale( const geometry::size& target_size, const scale_mode mode = linear ) const -> surface
 	{ return take( SDL_ScaleSurface( id( ), width( target_size ), height( target_size ), static_cast< SDL_ScaleMode >( mode ) ) ); }
 
 	auto convert( const pixel_format format ) const -> surface
@@ -357,7 +355,7 @@ public:
 
 	auto blit_scaled(
 		surface& destination
-		,const scale_mode mode = scale_mode::linear
+		,const scale_mode mode = linear
 		,const optional< geometry::rectangle >& source_rect = { }
 		,const optional< geometry::rectangle >& destination_rect = { }
 	) const -> void
@@ -369,7 +367,7 @@ public:
 
 	auto blit_unchecked_scaled(
 		surface& destination
-		,const scale_mode mode = scale_mode::linear
+		,const scale_mode mode = linear
 		,const optional< geometry::rectangle >& source_rect = { }
 		,const optional< geometry::rectangle >& destination_rect = { }
 	) const -> void
@@ -381,7 +379,7 @@ public:
 
 	auto stretch(
 		surface& destination
-		,const scale_mode mode = scale_mode::linear
+		,const scale_mode mode = linear
 		,const optional< geometry::rectangle >& source_rect = { }
 		,const optional< geometry::rectangle >& destination_rect = { }
 	) const -> void
@@ -405,7 +403,7 @@ public:
 	auto blit_tiled_scaled(
 		surface& destination
 		,const float scale
-		,const scale_mode mode = scale_mode::linear
+		,const scale_mode mode = linear
 		,const optional< geometry::rectangle >& source_rect = { }
 		,const optional< geometry::rectangle >& destination_rect = { }
 	) const -> void
@@ -422,7 +420,7 @@ public:
 		,const int top_height
 		,const int bottom_height
 		,const float scale = 1.0f
-		,const scale_mode mode = scale_mode::linear
+		,const scale_mode mode = linear
 		,const optional< geometry::rectangle >& source_rect = { }
 		,const optional< geometry::rectangle >& destination_rect = { }
 	) const -> void
@@ -558,11 +556,23 @@ public:
 	}
 
 private:
+	friend class ::sak::sdl3::renderer;
+	friend class ::sak::sdl3::texture;
+	friend class ::sak::sdl3::window;
+
 	struct uninitialized_tag { };
 
 	explicit surface( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )
 	{ }
+
+	static auto from_raw( SDL_Surface* raw, const bool owned = false ) noexcept -> surface
+	{
+		auto instance = surface{ uninitialized_tag{ } };
+		instance.m_raii->m_surface = raw;
+		instance.m_raii->m_owned = owned;
+		return	instance;
+	}
 
 	static auto take( SDL_Surface* created ) -> surface
 	{

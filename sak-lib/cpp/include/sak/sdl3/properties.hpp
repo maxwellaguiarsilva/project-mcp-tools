@@ -26,6 +26,13 @@ __using( ::std::
 )
 
 
+class display;
+class renderer;
+class surface;
+class texture;
+class window;
+
+
 class properties
 {
 public:
@@ -73,14 +80,6 @@ public:
 		ensure( created not_eq 0, SDL_GetError( ) );
 		m_raii->m_id = created;
 		m_raii->m_owned = true;
-	}
-
-	static auto from_id( const SDL_PropertiesID group_id, const bool owned = false ) noexcept -> properties
-	{
-		auto instance = properties{ uninitialized_tag{ } };
-		instance.m_raii->m_id = group_id;
-		instance.m_raii->m_owned = owned;
-		return	instance;
 	}
 
 	static auto global( ) -> properties
@@ -170,11 +169,25 @@ public:
 	}
 
 private:
+	friend class ::sak::sdl3::display;
+	friend class ::sak::sdl3::renderer;
+	friend class ::sak::sdl3::surface;
+	friend class ::sak::sdl3::texture;
+	friend class ::sak::sdl3::window;
+
 	struct uninitialized_tag { };
 
 	explicit properties( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )
 	{ }
+
+	static auto from_id( const SDL_PropertiesID group_id, const bool owned = false ) noexcept -> properties
+	{
+		auto instance = properties{ uninitialized_tag{ } };
+		instance.m_raii->m_id = group_id;
+		instance.m_raii->m_owned = owned;
+		return	instance;
+	}
 
 	static auto SDLCALL enumerate_callback( void* userdata, SDL_PropertiesID, const char* name ) -> void
 	{
