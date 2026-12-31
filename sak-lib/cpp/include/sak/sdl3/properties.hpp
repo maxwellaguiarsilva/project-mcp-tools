@@ -46,7 +46,25 @@ public:
 		,boolean	=	SDL_PROPERTY_TYPE_BOOLEAN
 	};
 
-	static constexpr const char*	name_key	=	SDL_PROP_NAME_STRING;
+	static inline const string	name_key	=	SDL_PROP_NAME_STRING;
+
+	class pointer_value final
+	{
+	public:
+		constexpr pointer_value( ) noexcept = default;
+		constexpr explicit pointer_value( void* value ) noexcept
+			:m_value( value )
+		{ }
+
+		auto id( ) const noexcept -> void* { return m_value; }
+		auto valid( ) const noexcept -> bool { return m_value not_eq nullptr; }
+		auto operator == ( const pointer_value& ) const noexcept -> bool = default;
+
+	private:
+		void*	m_value{ nullptr };
+	};
+
+	using	cleanup_callback	=	function< void( pointer_value ) >;
 
 	class lock_guard final
 	{
@@ -103,22 +121,25 @@ public:
 	auto copy_to( properties& destination ) const -> void
 	{ ensure( SDL_CopyProperties( id( ), destination.id( ) ), SDL_GetError( ) ); }
 
-	auto pointer( const string& name ) const noexcept -> void*
-	{ return SDL_GetPointerProperty( id( ), name.c_str( ), nullptr ); }
+	auto pointer( const string& name ) const noexcept -> pointer_value
+	{ return pointer_value{ SDL_GetPointerProperty( id( ), name.c_str( ), nullptr ) }; }
 
-	auto pointer_or( const string& name, void* default_value ) const noexcept -> void*
-	{ return SDL_GetPointerProperty( id( ), name.c_str( ), default_value ); }
+	auto pointer_or( const string& name, const pointer_value default_value ) const noexcept -> pointer_value
+	{ return pointer_value{ SDL_GetPointerProperty( id( ), name.c_str( ), default_value.id( ) ) }; }
 
-	auto pointer( const string& name, void* value ) -> void
-	{ ensure( SDL_SetPointerProperty( id( ), name.c_str( ), value ), SDL_GetError( ) ); }
+	auto pointer( const string& name, const pointer_value value ) -> void
+	{ ensure( SDL_SetPointerProperty( id( ), name.c_str( ), value.id( ) ), SDL_GetError( ) ); }
 
-	auto pointer_with_cleanup(
-		const string& name
-		,void* value
-		,const SDL_CleanupPropertyCallback cleanup
-		,void* userdata = nullptr
-	) -> void
-	{ ensure( SDL_SetPointerPropertyWithCleanup( id( ), name.c_str( ), value, cleanup, userdata ), SDL_GetError( ) ); }
+	auto pointer_with_cleanup( const string& name, const pointer_value value, cleanup_callback handler ) -> void
+	{
+		if( not value.valid( ) )
+			return	pointer( name, value );
+		auto state = make_unique< cleanup_state >( cleanup_state{ ::std::move( handler ) } );
+		ensure(
+			SDL_SetPointerPropertyWithCleanup( id( ), name.c_str( ), value.id( ), cleanup_trampoline, state.release( ) )
+			,SDL_GetError( )
+		);
+	}
 
 	auto text( const string& name ) const -> optional< string >
 	{
@@ -176,6 +197,18 @@ private:
 	friend class ::sak::sdl3::window;
 
 	struct uninitialized_tag { };
+
+	struct cleanup_state
+	{
+		cleanup_callback	handler;
+	};
+
+	static auto SDLCALL cleanup_trampoline( void* userdata, void* value ) -> void
+	{
+		unique_ptr< cleanup_state > state( static_cast< cleanup_state* >( userdata ) );
+		if( state->handler )
+			state->handler( pointer_value{ value } );
+	}
 
 	explicit properties( uninitialized_tag ) noexcept
 		:m_raii( make_unique< raii_destructor >( ) )

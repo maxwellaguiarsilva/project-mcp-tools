@@ -26,6 +26,7 @@ __using( ::std::
 	,optional
 	,shared_ptr
 	,span
+	,uint64_t
 	,unique_ptr
 	,vector
 )
@@ -52,7 +53,7 @@ public:
 	using	geometry	=	::sak::g2i;
 	__using_static( geometry::, width, height, left, top )
 
-	enum class flag : SDL_WindowFlags
+	enum class flag : uint64_t
 	{
 		//	window state that can be both requested and reported
 		 fullscreen				=	SDL_WINDOW_FULLSCREEN

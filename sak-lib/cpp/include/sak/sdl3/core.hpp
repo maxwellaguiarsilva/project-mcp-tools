@@ -36,7 +36,7 @@ __using( ::std::
 class core
 {
 public:
-	enum class flag : SDL_InitFlags
+	enum class flag : uint32_t
 	{
 		 audio		=	SDL_INIT_AUDIO
 		,video		=	SDL_INIT_VIDEO
@@ -67,13 +67,13 @@ public:
 
 	using	event_router	=	function< void( const event& ) >;
 
-	static constexpr const char*	metadata_name_key		=	SDL_PROP_APP_METADATA_NAME_STRING;
-	static constexpr const char*	metadata_version_key	=	SDL_PROP_APP_METADATA_VERSION_STRING;
-	static constexpr const char*	metadata_identifier_key	=	SDL_PROP_APP_METADATA_IDENTIFIER_STRING;
-	static constexpr const char*	metadata_creator_key	=	SDL_PROP_APP_METADATA_CREATOR_STRING;
-	static constexpr const char*	metadata_copyright_key	=	SDL_PROP_APP_METADATA_COPYRIGHT_STRING;
-	static constexpr const char*	metadata_url_key		=	SDL_PROP_APP_METADATA_URL_STRING;
-	static constexpr const char*	metadata_type_key		=	SDL_PROP_APP_METADATA_TYPE_STRING;
+	static inline const string	metadata_name_key		=	SDL_PROP_APP_METADATA_NAME_STRING;
+	static inline const string	metadata_version_key	=	SDL_PROP_APP_METADATA_VERSION_STRING;
+	static inline const string	metadata_identifier_key	=	SDL_PROP_APP_METADATA_IDENTIFIER_STRING;
+	static inline const string	metadata_creator_key	=	SDL_PROP_APP_METADATA_CREATOR_STRING;
+	static inline const string	metadata_copyright_key	=	SDL_PROP_APP_METADATA_COPYRIGHT_STRING;
+	static inline const string	metadata_url_key		=	SDL_PROP_APP_METADATA_URL_STRING;
+	static inline const string	metadata_type_key		=	SDL_PROP_APP_METADATA_TYPE_STRING;
 
 	class listener
 	{

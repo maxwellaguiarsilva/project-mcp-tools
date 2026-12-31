@@ -17,7 +17,10 @@ namespace sak {
 namespace sdl3 {
 
 
-enum class blend_mode : SDL_BlendMode
+__using( ::std::, uint32_t )
+
+
+enum class blend_mode : uint32_t
 {
 	 none					=	SDL_BLENDMODE_NONE
 	,blend					=	SDL_BLENDMODE_BLEND

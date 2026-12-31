@@ -392,8 +392,8 @@ public:
 	static auto peep(
 		const span< event > buffer
 		,const event_action action
-		,const uint32_t min_type = SDL_EVENT_FIRST
-		,const uint32_t max_type = SDL_EVENT_LAST
+		,const event_type min_type = event_type::first
+		,const event_type max_type = event_type::last
 	) -> int
 	{
 		vector< SDL_Event > native( buffer.size( ) );
@@ -401,22 +401,14 @@ public:
 			native.data( )
 			,native.size( )
 			,static_cast< SDL_EventAction >( action )
-			,min_type
-			,max_type
+			,static_cast< uint32_t >( min_type )
+			,static_cast< uint32_t >( max_type )
 		);
 		ensure( count >= 0, SDL_GetError( ) );
 		for( size_t index = 0; index < static_cast< size_t >( count ); ++index )
 			buffer[ index ] = event::from_raw( native[ index ] );
 		return	count;
 	}
-
-	static auto peep(
-		const span< event > buffer
-		,const event_action action
-		,const event_type min_type
-		,const event_type max_type
-	) -> int
-	{ return peep( buffer, action, static_cast< uint32_t >( min_type ), static_cast< uint32_t >( max_type ) ); }
 
 	static auto has( const event_type type ) noexcept -> bool { return SDL_HasEvent( static_cast< uint32_t >( type ) ); }
 

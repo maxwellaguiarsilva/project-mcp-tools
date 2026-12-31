@@ -42,7 +42,7 @@ public:
 	using	geometry	=	::sak::g2i;
 	__using_static( geometry::, width, height, left, top, red, green, blue, alpha )
 
-	enum class flag : SDL_SurfaceFlags
+	enum class flag : uint32_t
 	{
 		 preallocated	=	SDL_SURFACE_PREALLOCATED
 		,lock_needed	=	SDL_SURFACE_LOCK_NEEDED

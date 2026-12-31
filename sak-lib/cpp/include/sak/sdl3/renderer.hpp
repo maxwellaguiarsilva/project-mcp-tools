@@ -97,52 +97,52 @@ public:
 	};
 
 	static constexpr int			debug_text_font_character_size	=	SDL_DEBUG_TEXT_FONT_CHARACTER_SIZE;
-	static constexpr const char*	gpu_driver_name					=	SDL_GPU_RENDERER;
-	static constexpr const char*	software_driver_name			=	SDL_SOFTWARE_RENDERER;
+	static inline const string	gpu_driver_name					=	SDL_GPU_RENDERER;
+	static inline const string	software_driver_name			=	SDL_SOFTWARE_RENDERER;
 	static constexpr int			vsync_disabled					=	SDL_RENDERER_VSYNC_DISABLED;
 	static constexpr int			vsync_adaptive					=	SDL_RENDERER_VSYNC_ADAPTIVE;
 
-	static constexpr const char*	create_name_key										=	SDL_PROP_RENDERER_CREATE_NAME_STRING;
-	static constexpr const char*	create_window_key									=	SDL_PROP_RENDERER_CREATE_WINDOW_POINTER;
-	static constexpr const char*	create_surface_key									=	SDL_PROP_RENDERER_CREATE_SURFACE_POINTER;
-	static constexpr const char*	create_output_colorspace_key						=	SDL_PROP_RENDERER_CREATE_OUTPUT_COLORSPACE_NUMBER;
-	static constexpr const char*	create_present_vsync_key							=	SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER;
-	static constexpr const char*	create_gpu_device_key								=	SDL_PROP_RENDERER_CREATE_GPU_DEVICE_POINTER;
-	static constexpr const char*	create_gpu_shaders_spirv_key						=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN;
-	static constexpr const char*	create_gpu_shaders_dxil_key							=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN;
-	static constexpr const char*	create_gpu_shaders_msl_key							=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN;
-	static constexpr const char*	create_vulkan_instance_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_INSTANCE_POINTER;
-	static constexpr const char*	create_vulkan_surface_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_SURFACE_NUMBER;
-	static constexpr const char*	create_vulkan_physical_device_key					=	SDL_PROP_RENDERER_CREATE_VULKAN_PHYSICAL_DEVICE_POINTER;
-	static constexpr const char*	create_vulkan_device_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_DEVICE_POINTER;
-	static constexpr const char*	create_vulkan_graphics_queue_family_index_key		=	SDL_PROP_RENDERER_CREATE_VULKAN_GRAPHICS_QUEUE_FAMILY_INDEX_NUMBER;
-	static constexpr const char*	create_vulkan_present_queue_family_index_key		=	SDL_PROP_RENDERER_CREATE_VULKAN_PRESENT_QUEUE_FAMILY_INDEX_NUMBER;
+	static inline const string	create_name_key										=	SDL_PROP_RENDERER_CREATE_NAME_STRING;
+	static inline const string	create_window_key									=	SDL_PROP_RENDERER_CREATE_WINDOW_POINTER;
+	static inline const string	create_surface_key									=	SDL_PROP_RENDERER_CREATE_SURFACE_POINTER;
+	static inline const string	create_output_colorspace_key						=	SDL_PROP_RENDERER_CREATE_OUTPUT_COLORSPACE_NUMBER;
+	static inline const string	create_present_vsync_key							=	SDL_PROP_RENDERER_CREATE_PRESENT_VSYNC_NUMBER;
+	static inline const string	create_gpu_device_key								=	SDL_PROP_RENDERER_CREATE_GPU_DEVICE_POINTER;
+	static inline const string	create_gpu_shaders_spirv_key						=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_SPIRV_BOOLEAN;
+	static inline const string	create_gpu_shaders_dxil_key							=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_DXIL_BOOLEAN;
+	static inline const string	create_gpu_shaders_msl_key							=	SDL_PROP_RENDERER_CREATE_GPU_SHADERS_MSL_BOOLEAN;
+	static inline const string	create_vulkan_instance_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_INSTANCE_POINTER;
+	static inline const string	create_vulkan_surface_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_SURFACE_NUMBER;
+	static inline const string	create_vulkan_physical_device_key					=	SDL_PROP_RENDERER_CREATE_VULKAN_PHYSICAL_DEVICE_POINTER;
+	static inline const string	create_vulkan_device_key							=	SDL_PROP_RENDERER_CREATE_VULKAN_DEVICE_POINTER;
+	static inline const string	create_vulkan_graphics_queue_family_index_key		=	SDL_PROP_RENDERER_CREATE_VULKAN_GRAPHICS_QUEUE_FAMILY_INDEX_NUMBER;
+	static inline const string	create_vulkan_present_queue_family_index_key		=	SDL_PROP_RENDERER_CREATE_VULKAN_PRESENT_QUEUE_FAMILY_INDEX_NUMBER;
 
-	static constexpr const char*	name_key											=	SDL_PROP_RENDERER_NAME_STRING;
-	static constexpr const char*	window_key											=	SDL_PROP_RENDERER_WINDOW_POINTER;
-	static constexpr const char*	surface_key											=	SDL_PROP_RENDERER_SURFACE_POINTER;
-	static constexpr const char*	vsync_key											=	SDL_PROP_RENDERER_VSYNC_NUMBER;
-	static constexpr const char*	max_texture_size_key								=	SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER;
-	static constexpr const char*	texture_formats_key									=	SDL_PROP_RENDERER_TEXTURE_FORMATS_POINTER;
-	static constexpr const char*	texture_wrapping_key								=	SDL_PROP_RENDERER_TEXTURE_WRAPPING_BOOLEAN;
-	static constexpr const char*	output_colorspace_key								=	SDL_PROP_RENDERER_OUTPUT_COLORSPACE_NUMBER;
-	static constexpr const char*	hdr_enabled_key										=	SDL_PROP_RENDERER_HDR_ENABLED_BOOLEAN;
-	static constexpr const char*	sdr_white_point_key									=	SDL_PROP_RENDERER_SDR_WHITE_POINT_FLOAT;
-	static constexpr const char*	hdr_headroom_key									=	SDL_PROP_RENDERER_HDR_HEADROOM_FLOAT;
-	static constexpr const char*	d3d9_device_key										=	SDL_PROP_RENDERER_D3D9_DEVICE_POINTER;
-	static constexpr const char*	d3d11_device_key									=	SDL_PROP_RENDERER_D3D11_DEVICE_POINTER;
-	static constexpr const char*	d3d11_swapchain_key									=	SDL_PROP_RENDERER_D3D11_SWAPCHAIN_POINTER;
-	static constexpr const char*	d3d12_device_key									=	SDL_PROP_RENDERER_D3D12_DEVICE_POINTER;
-	static constexpr const char*	d3d12_swapchain_key									=	SDL_PROP_RENDERER_D3D12_SWAPCHAIN_POINTER;
-	static constexpr const char*	d3d12_command_queue_key								=	SDL_PROP_RENDERER_D3D12_COMMAND_QUEUE_POINTER;
-	static constexpr const char*	vulkan_instance_key									=	SDL_PROP_RENDERER_VULKAN_INSTANCE_POINTER;
-	static constexpr const char*	vulkan_surface_key									=	SDL_PROP_RENDERER_VULKAN_SURFACE_NUMBER;
-	static constexpr const char*	vulkan_physical_device_key							=	SDL_PROP_RENDERER_VULKAN_PHYSICAL_DEVICE_POINTER;
-	static constexpr const char*	vulkan_device_key									=	SDL_PROP_RENDERER_VULKAN_DEVICE_POINTER;
-	static constexpr const char*	vulkan_graphics_queue_family_index_key				=	SDL_PROP_RENDERER_VULKAN_GRAPHICS_QUEUE_FAMILY_INDEX_NUMBER;
-	static constexpr const char*	vulkan_present_queue_family_index_key				=	SDL_PROP_RENDERER_VULKAN_PRESENT_QUEUE_FAMILY_INDEX_NUMBER;
-	static constexpr const char*	vulkan_swapchain_image_count_key					=	SDL_PROP_RENDERER_VULKAN_SWAPCHAIN_IMAGE_COUNT_NUMBER;
-	static constexpr const char*	gpu_device_key										=	SDL_PROP_RENDERER_GPU_DEVICE_POINTER;
+	static inline const string	name_key											=	SDL_PROP_RENDERER_NAME_STRING;
+	static inline const string	window_key											=	SDL_PROP_RENDERER_WINDOW_POINTER;
+	static inline const string	surface_key											=	SDL_PROP_RENDERER_SURFACE_POINTER;
+	static inline const string	vsync_key											=	SDL_PROP_RENDERER_VSYNC_NUMBER;
+	static inline const string	max_texture_size_key								=	SDL_PROP_RENDERER_MAX_TEXTURE_SIZE_NUMBER;
+	static inline const string	texture_formats_key									=	SDL_PROP_RENDERER_TEXTURE_FORMATS_POINTER;
+	static inline const string	texture_wrapping_key								=	SDL_PROP_RENDERER_TEXTURE_WRAPPING_BOOLEAN;
+	static inline const string	output_colorspace_key								=	SDL_PROP_RENDERER_OUTPUT_COLORSPACE_NUMBER;
+	static inline const string	hdr_enabled_key										=	SDL_PROP_RENDERER_HDR_ENABLED_BOOLEAN;
+	static inline const string	sdr_white_point_key									=	SDL_PROP_RENDERER_SDR_WHITE_POINT_FLOAT;
+	static inline const string	hdr_headroom_key									=	SDL_PROP_RENDERER_HDR_HEADROOM_FLOAT;
+	static inline const string	d3d9_device_key										=	SDL_PROP_RENDERER_D3D9_DEVICE_POINTER;
+	static inline const string	d3d11_device_key									=	SDL_PROP_RENDERER_D3D11_DEVICE_POINTER;
+	static inline const string	d3d11_swapchain_key									=	SDL_PROP_RENDERER_D3D11_SWAPCHAIN_POINTER;
+	static inline const string	d3d12_device_key									=	SDL_PROP_RENDERER_D3D12_DEVICE_POINTER;
+	static inline const string	d3d12_swapchain_key									=	SDL_PROP_RENDERER_D3D12_SWAPCHAIN_POINTER;
+	static inline const string	d3d12_command_queue_key								=	SDL_PROP_RENDERER_D3D12_COMMAND_QUEUE_POINTER;
+	static inline const string	vulkan_instance_key									=	SDL_PROP_RENDERER_VULKAN_INSTANCE_POINTER;
+	static inline const string	vulkan_surface_key									=	SDL_PROP_RENDERER_VULKAN_SURFACE_NUMBER;
+	static inline const string	vulkan_physical_device_key							=	SDL_PROP_RENDERER_VULKAN_PHYSICAL_DEVICE_POINTER;
+	static inline const string	vulkan_device_key									=	SDL_PROP_RENDERER_VULKAN_DEVICE_POINTER;
+	static inline const string	vulkan_graphics_queue_family_index_key				=	SDL_PROP_RENDERER_VULKAN_GRAPHICS_QUEUE_FAMILY_INDEX_NUMBER;
+	static inline const string	vulkan_present_queue_family_index_key				=	SDL_PROP_RENDERER_VULKAN_PRESENT_QUEUE_FAMILY_INDEX_NUMBER;
+	static inline const string	vulkan_swapchain_image_count_key					=	SDL_PROP_RENDERER_VULKAN_SWAPCHAIN_IMAGE_COUNT_NUMBER;
+	static inline const string	gpu_device_key										=	SDL_PROP_RENDERER_GPU_DEVICE_POINTER;
 
 	static auto driver_count( ) noexcept -> int { return SDL_GetNumRenderDrivers( ); }
 
@@ -698,8 +698,8 @@ public:
 	{ ensure( SDL_RenderDebugText( id( ), left( location ), top( location ), text.c_str( ) ), SDL_GetError( ) ); }
 
 	template< typename... t_args >
-	auto debug_text_format( const g2f::position& location, const char* format_text, t_args... arguments ) -> void
-	{ ensure( SDL_RenderDebugTextFormat( id( ), left( location ), top( location ), format_text, arguments... ), SDL_GetError( ) ); }
+	auto debug_text_format( const g2f::position& location, const string& format_text, t_args... arguments ) -> void
+	{ ensure( SDL_RenderDebugTextFormat( id( ), left( location ), top( location ), format_text.c_str( ), arguments... ), SDL_GetError( ) ); }
 
 	auto metal_layer( ) const noexcept -> void* { return SDL_GetRenderMetalLayer( id( ) ); }
 	auto metal_command_encoder( ) const noexcept -> void* { return SDL_GetRenderMetalCommandEncoder( id( ) ); }

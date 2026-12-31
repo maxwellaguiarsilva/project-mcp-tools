@@ -24,9 +24,10 @@ __using( ::std::, make_shared, make_unique, shared_ptr, unique_ptr )
 
 class context
 {
-public:
+private:
 	using	loader_type	=	decltype( &SDL_GL_GetProcAddress );
 
+public:
 	template< typename t_loader >
 		requires loader_for< t_loader, loader_type >
 	explicit context( window& application_window, t_loader load, const attributes& = attributes{ } )
@@ -46,9 +47,9 @@ public:
 	{ }
 
 	auto id( ) const noexcept -> SDL_GLContext { return m_raii->m_id; }
-	auto function_pointer( ) const noexcept -> loader_type { return &SDL_GL_GetProcAddress; }
 
 private:
+	auto function_pointer( ) const noexcept -> loader_type { return &SDL_GL_GetProcAddress; }
 	auto id( SDL_GLContext value ) noexcept -> void { m_raii->m_id = value; }
 
 	class viewport_listener final : public window::listener

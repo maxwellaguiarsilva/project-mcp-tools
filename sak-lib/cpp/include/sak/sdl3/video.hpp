@@ -37,7 +37,7 @@ enum class system_theme
 class video
 {
 public:
-	static constexpr const char*	wayland_display_key	=	SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER;
+	static inline const string	wayland_display_key	=	SDL_PROP_GLOBAL_VIDEO_WAYLAND_WL_DISPLAY_POINTER;
 
 	static auto driver_count( ) noexcept -> int { return SDL_GetNumVideoDrivers( ); }
 

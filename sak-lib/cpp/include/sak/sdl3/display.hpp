@@ -73,10 +73,10 @@ public:
 		SDL_DisplayMode	m_raw{ };
 	};
 
-	static constexpr const char*	hdr_enabled_key			=	SDL_PROP_DISPLAY_HDR_ENABLED_BOOLEAN;
-	static constexpr const char*	kmsdrm_orientation_key	=	SDL_PROP_DISPLAY_KMSDRM_PANEL_ORIENTATION_NUMBER;
-	static constexpr const char*	wayland_output_key		=	SDL_PROP_DISPLAY_WAYLAND_WL_OUTPUT_POINTER;
-	static constexpr const char*	windows_hmonitor_key	=	SDL_PROP_DISPLAY_WINDOWS_HMONITOR_POINTER;
+	static inline const string	hdr_enabled_key			=	SDL_PROP_DISPLAY_HDR_ENABLED_BOOLEAN;
+	static inline const string	kmsdrm_orientation_key	=	SDL_PROP_DISPLAY_KMSDRM_PANEL_ORIENTATION_NUMBER;
+	static inline const string	wayland_output_key		=	SDL_PROP_DISPLAY_WAYLAND_WL_OUTPUT_POINTER;
+	static inline const string	windows_hmonitor_key	=	SDL_PROP_DISPLAY_WINDOWS_HMONITOR_POINTER;
 
 	display( ) noexcept : display( SDL_GetPrimaryDisplay( ) ) { }
 
