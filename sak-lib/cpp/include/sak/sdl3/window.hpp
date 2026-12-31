@@ -16,7 +16,7 @@ namespace sak {
 namespace sdl3 {
 
 
-__using( ::std::, make_unique, shared_ptr, unique_ptr )
+__using( ::std::, function, make_unique, shared_ptr, unique_ptr )
 __using( ::sak::pattern::, bitmask, dispatcher, listener_registry )
 
 
@@ -78,6 +78,38 @@ public:
 	};
 
 	using	window_flags	=	bitmask< flag >;
+
+	enum class flash_operation
+	{
+		 cancel				=	SDL_FLASH_CANCEL
+		,briefly			=	SDL_FLASH_BRIEFLY
+		,until_focused		=	SDL_FLASH_UNTIL_FOCUSED
+	};
+	using	enum	flash_operation;
+
+	enum class progress_state
+	{
+		 invalid			=	SDL_PROGRESS_STATE_INVALID
+		,none				=	SDL_PROGRESS_STATE_NONE
+		,indeterminate		=	SDL_PROGRESS_STATE_INDETERMINATE
+		,normal				=	SDL_PROGRESS_STATE_NORMAL
+		,paused				=	SDL_PROGRESS_STATE_PAUSED
+		,error				=	SDL_PROGRESS_STATE_ERROR
+	};
+
+	enum class hit_test_result
+	{
+		 normal				=	SDL_HITTEST_NORMAL
+		,draggable			=	SDL_HITTEST_DRAGGABLE
+		,resize_top_left	=	SDL_HITTEST_RESIZE_TOPLEFT
+		,resize_top			=	SDL_HITTEST_RESIZE_TOP
+		,resize_top_right	=	SDL_HITTEST_RESIZE_TOPRIGHT
+		,resize_right		=	SDL_HITTEST_RESIZE_RIGHT
+		,resize_bottom_right	=	SDL_HITTEST_RESIZE_BOTTOMRIGHT
+		,resize_bottom		=	SDL_HITTEST_RESIZE_BOTTOM
+		,resize_bottom_left	=	SDL_HITTEST_RESIZE_BOTTOMLEFT
+		,resize_left		=	SDL_HITTEST_RESIZE_LEFT
+	};
 
 	static constexpr float	window_display_ratio	=	0.8f;
 
@@ -190,8 +222,31 @@ public:
 	auto fullscreen( const bool is_fullscreen ) -> void { SDL_SetWindowFullscreen( id( ), is_fullscreen ); }
 	auto toggle_fullscreen( ) -> void { fullscreen( not fullscreen( ) ); }
 	auto sync( ) -> void { SDL_SyncWindow( id( ) ); }
+	auto flash( const flash_operation operation ) -> void { SDL_FlashWindow( id( ), static_cast< SDL_FlashOperation >( operation ) ); }
+
+	auto progress( ) const noexcept -> progress_state
+	{ return static_cast< progress_state >( SDL_GetWindowProgressState( id( ) ) ); }
+	auto progress( const progress_state state ) -> void
+	{ SDL_SetWindowProgressState( id( ), static_cast< SDL_ProgressState >( state ) ); }
+
+	auto progress_value( ) const noexcept -> float { return SDL_GetWindowProgressValue( id( ) ); }
+	auto progress_value( const float value ) -> void { SDL_SetWindowProgressValue( id( ), value ); }
+
+	auto hit_test( const function< hit_test_result( const geometry::position& ) >& callback ) -> void
+	{
+		m_hit_test = callback;
+		SDL_SetWindowHitTest( id( ), m_hit_test ? hit_test_callback : nullptr, this );
+	}
 
 private:
+	static auto SDLCALL hit_test_callback( SDL_Window*, const SDL_Point* area, void* data ) -> SDL_HitTestResult
+	{
+		auto& instance = *static_cast< window* >( data );
+		if( area == nullptr or not instance.m_hit_test )
+			return	SDL_HITTEST_NORMAL;
+		return	static_cast< SDL_HitTestResult >( instance.m_hit_test( geometry::position{ area->x, area->y } ) );
+	}
+
 	auto id( SDL_Window* value ) noexcept -> void { m_raii->m_id = value; }
 
 	struct raii_destructor
@@ -204,6 +259,7 @@ private:
 	unique_ptr< raii_destructor >	m_raii;
 	::sak::sdl3::display	m_display;
 	dispatcher< listener >	m_dispatcher;
+	function< hit_test_result( const geometry::position& ) >	m_hit_test;
 };
 
 

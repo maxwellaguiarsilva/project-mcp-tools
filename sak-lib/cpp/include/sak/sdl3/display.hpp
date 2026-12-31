@@ -22,6 +22,16 @@ class display
 public:
 	using	geometry	=	::sak::g2i;
 
+	enum class orientation
+	{
+		 unknown			=	SDL_ORIENTATION_UNKNOWN
+		,landscape			=	SDL_ORIENTATION_LANDSCAPE
+		,landscape_flipped	=	SDL_ORIENTATION_LANDSCAPE_FLIPPED
+		,portrait			=	SDL_ORIENTATION_PORTRAIT
+		,portrait_flipped	=	SDL_ORIENTATION_PORTRAIT_FLIPPED
+	};
+	using	enum	orientation;
+
 	display( ) noexcept : display( SDL_GetPrimaryDisplay( ) ) { }
 
 	explicit display( const SDL_DisplayID display_id ) noexcept
@@ -36,6 +46,12 @@ public:
 		SDL_GetDisplayBounds( m_id, &bounds );
 		return	{ bounds.w, bounds.h };
 	}
+
+	auto current_orientation( ) const noexcept -> orientation
+	{ return static_cast< orientation >( SDL_GetCurrentDisplayOrientation( m_id ) ); }
+
+	auto natural_orientation( ) const noexcept -> orientation
+	{ return static_cast< orientation >( SDL_GetNaturalDisplayOrientation( m_id ) ); }
 
 private:
 	SDL_DisplayID	m_id{ 0 };
