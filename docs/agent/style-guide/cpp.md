@@ -56,6 +56,7 @@ Member headers of a domain stay internal to that folder.
 Avoid the scope operator `::` at usage sites. The macros from `sak/using.hpp` are the standard for the cases they were created for, including importing a single symbol. This section does not cover `using` forms that those macros do not provide. Each `__using` invocation takes one prefix followed by the names imported from it.
 A namespace with a strong, specific scope may be imported whole through `using namespace`, confined to the smallest scope that uses it.
 The standard namespace is excluded from that permission: its generic name makes it the default destination where unrelated names accumulate.
+Detailed guidance: [Scope Operator Discipline](../sak/cpp/scope-operator.md).
 
 ```cpp
 //	correct: single symbol

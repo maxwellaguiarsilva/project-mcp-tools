@@ -36,3 +36,9 @@ The core of this project is the `sak` library ( Swiss Army Knife ). It is design
 - [`sak/opengl/`](opengl.md) — generic OpenGL object wrappers: buffer, shader, program, and vertex array.
 
 - **Pending:** `format.hpp`, `string.hpp`, and `macro/expand64/` have no dedicated document. The SDL3 coverage lives in the analysis tree at `docs/agent/analyses/sdl3/`.
+
+---
+
+## Guides
+
+- [Scope Operator Discipline](scope-operator.md): name resolution, object aliases, imports, and collision handling for scope operator use.
