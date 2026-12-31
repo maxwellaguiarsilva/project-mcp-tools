@@ -11,7 +11,9 @@
 
 #include <sak/sdl3/audio.hpp>
 #include <sak/sdl3/core.hpp>
+#include <sak/sdl3/hints.hpp>
 #include <sak/sdl3/opengl/context.hpp>
+#include <sak/sdl3/surface.hpp>
 
 
 #endif
