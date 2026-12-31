@@ -116,7 +116,7 @@ uv run cli --target-project ../my-host-project git_quick_upload --message "your 
 | `cpp_compile` | `() -> str` | Compiles the entire C++ project in parallel using Clang |
 | `cpp_create_class` | `(class_hierarchy: str, include_list: list[str] = [], using_list: list[str] = [], create_header_only: bool = False) -> str` | Scaffolds a new C++ class from a hierarchy string (e.g., `"game/player"`) |
 | `cpp_create_test` | `(hierarchy: str, flg_adhoc: bool = False, include_list: list[str] = []) -> str` | Scaffolds a C++ test file |
-| `cpp_analyze_include_tree` | `(file_path: str = None) -> str` | Displays the recursive include dependency tree of a C++ file. Defaults to the project main file |
+| `cpp_analyze_include_tree` | `(file_path: str = None, flg_auto_fix: bool = False) -> str` | Reports redundant includes recursively across every header reachable from the target; one call from the umbrella or any ancestor covers its entire hierarchy, while files outside that hierarchy are not visited. Defaults to every main file including tests |
 | `cpp_generate_opengl_html` | `() -> str` | Generates `opengl.htm`, a single-file HTML tree view of the OpenGL 4.6 core profile. Reads `include/glad/snake_case.hpp` from the target project, fetches the official Khronos refpages into `/tmp/generate-opengl-html`, and writes the output to the target project root |
 
 ### Session
