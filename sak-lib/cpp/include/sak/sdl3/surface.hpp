@@ -69,9 +69,9 @@ public:
 		auto pixels( ) const noexcept -> span< byte >
 		{
 			const auto* raw = m_raii->m_surface;
-			if( raw == nullptr or raw->pixels == nullptr )
-				return	{ };
-			return	{ static_cast< byte* >( raw->pixels ), static_cast< size_t >( raw->pitch ) * static_cast< size_t >( raw->h ) };
+			return	( raw == nullptr or raw->pixels == nullptr )
+				? span< byte >{ }
+				: span< byte >{ static_cast< byte* >( raw->pixels ), static_cast< size_t >( raw->pitch ) * static_cast< size_t >( raw->h ) };
 		}
 
 	private:
@@ -151,9 +151,9 @@ public:
 	auto data( ) const noexcept -> span< byte >
 	{
 		const auto* raw = id( );
-		if( raw->pixels == nullptr )
-			return	{ };
-		return	{ static_cast< byte* >( raw->pixels ), static_cast< size_t >( raw->pitch ) * static_cast< size_t >( raw->h ) };
+		return	raw->pixels == nullptr
+			? span< byte >{ }
+			: span< byte >{ static_cast< byte* >( raw->pixels ), static_cast< size_t >( raw->pitch ) * static_cast< size_t >( raw->h ) };
 	}
 
 	auto properties( ) const -> ::sak::sdl3::properties
@@ -235,15 +235,15 @@ public:
 	auto color_mod( ) const -> color
 	{
 		color result{ };
-		ensure( SDL_GetSurfaceColorMod( id( ), &result.r, &result.g, &result.b ), SDL_GetError( ) );
-		ensure( SDL_GetSurfaceAlphaMod( id( ), &result.a ), SDL_GetError( ) );
+		ensure( SDL_GetSurfaceColorMod( id( ), &result.red, &result.green, &result.blue ), SDL_GetError( ) );
+		ensure( SDL_GetSurfaceAlphaMod( id( ), &result.alpha ), SDL_GetError( ) );
 		return	result;
 	}
 
 	auto color_mod( const color value ) -> void
 	{
-		ensure( SDL_SetSurfaceColorMod( id( ), value.r, value.g, value.b ), SDL_GetError( ) );
-		ensure( SDL_SetSurfaceAlphaMod( id( ), value.a ), SDL_GetError( ) );
+		ensure( SDL_SetSurfaceColorMod( id( ), value.red, value.green, value.blue ), SDL_GetError( ) );
+		ensure( SDL_SetSurfaceAlphaMod( id( ), value.alpha ), SDL_GetError( ) );
 	}
 
 	auto alpha_mod( ) const -> uint8_t
@@ -450,27 +450,27 @@ public:
 	{ return SDL_MapSurfaceRGB( id( ), red_value, green_value, blue_value ); }
 
 	auto map_rgba( const color value ) const noexcept -> uint32_t
-	{ return SDL_MapSurfaceRGBA( id( ), value.r, value.g, value.b, value.a ); }
+	{ return SDL_MapSurfaceRGBA( id( ), value.red, value.green, value.blue, value.alpha ); }
 
 	auto read_pixel( const geometry::position& position ) const -> color
 	{
 		color result{ };
-		ensure( SDL_ReadSurfacePixel( id( ), left( position ), top( position ), &result.r, &result.g, &result.b, &result.a ), SDL_GetError( ) );
+		ensure( SDL_ReadSurfacePixel( id( ), left( position ), top( position ), &result.red, &result.green, &result.blue, &result.alpha ), SDL_GetError( ) );
 		return	result;
 	}
 
 	auto read_pixel_float( const geometry::position& position ) const -> floating_color
 	{
 		floating_color result{ };
-		ensure( SDL_ReadSurfacePixelFloat( id( ), left( position ), top( position ), &result.r, &result.g, &result.b, &result.a ), SDL_GetError( ) );
+		ensure( SDL_ReadSurfacePixelFloat( id( ), left( position ), top( position ), &result.red, &result.green, &result.blue, &result.alpha ), SDL_GetError( ) );
 		return	result;
 	}
 
 	auto write_pixel( const geometry::position& position, const color value ) -> void
-	{ ensure( SDL_WriteSurfacePixel( id( ), left( position ), top( position ), value.r, value.g, value.b, value.a ), SDL_GetError( ) ); }
+	{ ensure( SDL_WriteSurfacePixel( id( ), left( position ), top( position ), value.red, value.green, value.blue, value.alpha ), SDL_GetError( ) ); }
 
 	auto write_pixel_float( const geometry::position& position, const floating_color value ) -> void
-	{ ensure( SDL_WriteSurfacePixelFloat( id( ), left( position ), top( position ), value.r, value.g, value.b, value.a ), SDL_GetError( ) ); }
+	{ ensure( SDL_WriteSurfacePixelFloat( id( ), left( position ), top( position ), value.red, value.green, value.blue, value.alpha ), SDL_GetError( ) ); }
 
 	static auto convert_pixels(
 		const geometry::size& size

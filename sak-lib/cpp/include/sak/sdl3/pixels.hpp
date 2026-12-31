@@ -266,22 +266,22 @@ enum class colorspace
 
 struct color
 {
-	uint8_t	r{ 0 };
-	uint8_t	g{ 0 };
-	uint8_t	b{ 0 };
-	uint8_t	a{ 255 };
+	uint8_t	red{ 0 };
+	uint8_t	green{ 0 };
+	uint8_t	blue{ 0 };
+	uint8_t	alpha{ 255 };
 
-	constexpr auto raw( ) const noexcept -> SDL_Color { return { r, g, b, a }; }
+	constexpr auto raw( ) const noexcept -> SDL_Color { return { red, green, blue, alpha }; }
 };
 
 struct floating_color
 {
-	float	r{ 0.0f };
-	float	g{ 0.0f };
-	float	b{ 0.0f };
-	float	a{ 1.0f };
+	float	red{ 0.0f };
+	float	green{ 0.0f };
+	float	blue{ 0.0f };
+	float	alpha{ 1.0f };
 
-	constexpr auto raw( ) const noexcept -> SDL_FColor { return { r, g, b, a }; }
+	constexpr auto raw( ) const noexcept -> SDL_FColor { return { red, green, blue, alpha }; }
 };
 
 struct pixel_masks
@@ -411,7 +411,7 @@ public:
 		,const color value
 		,const palette* entries = nullptr
 	) noexcept -> uint32_t
-	{ return SDL_MapRGBA( format, entries not_eq nullptr ? entries->id( ) : nullptr, value.r, value.g, value.b, value.a ); }
+	{ return SDL_MapRGBA( format, entries not_eq nullptr ? entries->id( ) : nullptr, value.red, value.green, value.blue, value.alpha ); }
 
 	static auto read_rgb(
 		const uint32_t pixel_value
@@ -420,7 +420,7 @@ public:
 	) noexcept -> color
 	{
 		color result{ };
-		SDL_GetRGB( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.r, &result.g, &result.b );
+		SDL_GetRGB( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue );
 		return	result;
 	}
 
@@ -431,7 +431,7 @@ public:
 	) noexcept -> color
 	{
 		color result{ };
-		SDL_GetRGBA( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.r, &result.g, &result.b, &result.a );
+		SDL_GetRGBA( pixel_value, format, entries not_eq nullptr ? entries->id( ) : nullptr, &result.red, &result.green, &result.blue, &result.alpha );
 		return	result;
 	}
 };
