@@ -59,7 +59,9 @@ private:
 
 		void pixel_resize( const geometry::size& new_size ) override
 		{
-			gl_viewport( 0, 0, width( new_size ), height( new_size ) );
+			using	viewport_function	=	void( * )( int, int, int, int );
+			if( const auto raw = SDL_GL_GetProcAddress( "glViewport" ); raw not_eq nullptr )
+				reinterpret_cast< viewport_function >( raw )( 0, 0, width( new_size ), height( new_size ) );
 		}
 	};
 
